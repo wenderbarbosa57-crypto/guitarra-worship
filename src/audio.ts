@@ -49,3 +49,4 @@ export function playNote(stringIndex: number, fret: number, duration = 0.6) {
   osc.start()
   osc.stop(c.currentTime + duration)
 }
+export const OPEN_NOTES = OPEN_NOTES_MIDI
