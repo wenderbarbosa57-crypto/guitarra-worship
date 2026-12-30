@@ -11,6 +11,7 @@ import { CampoTab } from './components/CampoTab'
 import { ModosTab } from './components/ModosTab'
 import { WorshipTrackTab } from './components/WorshipTrackTab'
 import { noteMidi, midiToName } from './audio'
+import { carregarProgresso, toggleItem, type DayProgress } from './storage'
 
 type Tab =
   | 'home'
@@ -19,14 +20,29 @@ type Tab =
   | 'oitavas'
   | 'caged'
   | 'penta'
-  | 'backing'
   | 'bend'
   | 'legato'
   | 'campo'
   | 'modos'
+  | 'backing'
   | 'worship'
 
 const NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
+
+const TABS: { id: Tab; label: string; fase: string }[] = [
+  { id: 'home', label: 'Rotina', fase: '' },
+  { id: 'mapa', label: 'Mapa', fase: 'F1' },
+  { id: 'caca', label: 'Caça-notas', fase: 'F1' },
+  { id: 'oitavas', label: 'Oitavas', fase: 'F1' },
+  { id: 'caged', label: 'CAGED', fase: 'F1' },
+  { id: 'penta', label: 'Penta', fase: 'F2' },
+  { id: 'bend', label: 'Bend', fase: 'F3' },
+  { id: 'legato', label: 'Legato', fase: 'F3' },
+  { id: 'campo', label: 'Campo', fase: 'F4' },
+  { id: 'modos', label: 'Modos', fase: 'F4' },
+  { id: 'backing', label: 'Backing', fase: 'F2-4' },
+  { id: 'worship', label: 'Worship', fase: 'F4' },
+]
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home')
@@ -35,25 +51,48 @@ export default function App() {
     <div style={{ padding: 16, maxWidth: 900, margin: '0 auto' }}>
       <h1 style={{ fontSize: 24, marginBottom: 4 }}>🎸 Guitarra Worship</h1>
       <p style={{ color: '#888', marginBottom: 16, fontSize: 13 }}>
-        Fases 1 a 4 completas: Mapa, CAGED, Pentatônica, Expressão, Campo Harmônico e Worship.
+        Rotina completa — Fases 1 a 4
       </p>
 
-      <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
-        <button className={tab === 'home' ? '' : 'secondary'} onClick={() => setTab('home')}>Rotina</button>
-        <button className={tab === 'mapa' ? '' : 'secondary'} onClick={() => setTab('mapa')}>Mapa</button>
-        <button className={tab === 'caca' ? '' : 'secondary'} onClick={() => setTab('caca')}>Caça-notas</button>
-        <button className={tab === 'oitavas' ? '' : 'secondary'} onClick={() => setTab('oitavas')}>Oitavas</button>
-        <button className={tab === 'caged' ? '' : 'secondary'} onClick={() => setTab('caged')}>CAGED</button>
-        <button className={tab === 'penta' ? '' : 'secondary'} onClick={() => setTab('penta')}>Penta</button>
-        <button className={tab === 'bend' ? '' : 'secondary'} onClick={() => setTab('bend')}>Bend</button>
-        <button className={tab === 'legato' ? '' : 'secondary'} onClick={() => setTab('legato')}>Legato</button>
-        <button className={tab === 'campo' ? '' : 'secondary'} onClick={() => setTab('campo')}>Campo</button>
-        <button className={tab === 'modos' ? '' : 'secondary'} onClick={() => setTab('modos')}>Modos</button>
-        <button className={tab === 'backing' ? '' : 'secondary'} onClick={() => setTab('backing')}>Backing</button>
-        <button className={tab === 'worship' ? '' : 'secondary'} onClick={() => setTab('worship')}>Worship</button>
+      <div
+        style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))',
+          gap: 8,
+          marginBottom: 20,
+        }}
+      >
+        {TABS.map(t => (
+          <button
+            key={t.id}
+            className={tab === t.id ? '' : 'secondary'}
+            style={{
+              padding: '10px 6px',
+              fontSize: 12,
+              fontWeight: 600,
+              position: 'relative',
+            }}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+            {t.fase && (
+              <span
+                style={{
+                  display: 'block',
+                  fontSize: 9,
+                  color: tab === t.id ? '#fff' : '#64748b',
+                  marginTop: 2,
+                  fontWeight: 400,
+                }}
+              >
+                {t.fase}
+              </span>
+            )}
+          </button>
+        ))}
       </div>
 
-      {tab === 'home' && <HomeTab />}
+      {tab === 'home' && <HomeTab onNavigate={setTab} />}
       {tab === 'mapa' && <MapaTab />}
       {tab === 'caca' && <CacaTab />}
       {tab === 'oitavas' && <OctavesTab />}
@@ -69,25 +108,112 @@ export default function App() {
   )
 }
 
-function HomeTab() {
+function HomeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
+  const [progresso, setProgresso] = useState<DayProgress>(() => carregarProgresso())
+
+  function toggle(id: string) {
+    setProgresso(toggleItem(id))
+  }
+
+  const itensA = [
+    { id: 'a-caca', label: 'Caça-notas: decorar 5ª e 6ª cordas', tab: 'caca' as Tab },
+    { id: 'a-mapa', label: 'Mapa: ouvir e fixar as notas', tab: 'mapa' as Tab },
+    { id: 'a-oit', label: 'Oitavas: padrão 2 cordas + 2 casas', tab: 'oitavas' as Tab },
+    { id: 'a-caged', label: 'CAGED: estudo + quiz das 5 formas', tab: 'caged' as Tab },
+    { id: 'a-bend', label: 'Bend: tom e semitom com afinação', tab: 'bend' as Tab },
+    { id: 'a-legato', label: 'Legato: hammer-on e pull-off', tab: 'legato' as Tab },
+  ]
+  const itensB = [
+    { id: 'b-penta', label: 'Pentatônica: Caixa 1 e 2 em Lá menor', tab: 'penta' as Tab },
+    { id: 'b-campo', label: 'Campo harmônico: notas do acorde', tab: 'campo' as Tab },
+    { id: 'b-modos', label: 'Modos: Eólio e Jônio com semitons', tab: 'modos' as Tab },
+    { id: 'b-backing', label: 'Backing Am: improvisar 2 caixas', tab: 'backing' as Tab },
+    { id: 'b-worship', label: 'Worship Am–F–C–G: aplicar no groove', tab: 'worship' as Tab },
+  ]
+
+  const totalA = itensA.length
+  const feitosA = itensA.filter(i => progresso.feitos[i.id]).length
+  const totalB = itensB.length
+  const feitosB = itensB.filter(i => progresso.feitos[i.id]).length
+
   return (
     <div>
+      <div
+        style={{
+          background: '#16213e',
+          borderRadius: 12,
+          padding: 14,
+          marginBottom: 20,
+          fontSize: 14,
+        }}
+      >
+        <div>
+          Sessão A: <strong>{feitosA}/{totalA}</strong> &nbsp;•&nbsp; Sessão B:{' '}
+          <strong>{feitosB}/{totalB}</strong>
+        </div>
+        <div style={{ color: '#94a3b8', fontSize: 12, marginTop: 6 }}>
+          Progresso salvo no aparelho e reseta na virada do dia.
+        </div>
+      </div>
+
       <h2 style={{ fontSize: 18, marginBottom: 10 }}>Sessão A — Técnica & Visualização</h2>
-      <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 15 }}>
-        <li>☐ Caça-notas: decorar 5ª e 6ª cordas</li>
-        <li>☐ Mapa: ouvir e fixar as notas</li>
-        <li>☐ Oitavas: padrão 2 cordas + 2 casas</li>
-        <li>☐ CAGED: estudo + quiz das 5 formas</li>
-        <li>☐ Bend: tom e semitom com afinação</li>
-        <li>☐ Legato: hammer-on e pull-off</li>
+      <ul style={{ listStyle: 'none', lineHeight: 1.9, fontSize: 15 }}>
+        {itensA.map(it => (
+          <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <input
+              type="checkbox"
+              checked={!!progresso.feitos[it.id]}
+              onChange={() => toggle(it.id)}
+              style={{ width: 20, height: 20, accentColor: '#e94560' }}
+            />
+            <span
+              style={{
+                textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
+                color: progresso.feitos[it.id] ? '#64748b' : undefined,
+                flex: 1,
+              }}
+            >
+              {it.label}
+            </span>
+            <button
+              className="secondary"
+              style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
+              onClick={() => onNavigate(it.tab)}
+            >
+              abrir
+            </button>
+          </li>
+        ))}
       </ul>
+
       <h2 style={{ fontSize: 18, margin: '22px 0 10px' }}>Sessão B — Aplicação & Linguagem</h2>
-      <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 15 }}>
-        <li>☐ Pentatônica: Caixa 1 e 2 em Lá menor</li>
-        <li>☐ Campo harmônico: notas do acorde (chord tones)</li>
-        <li>☐ Modos: Eólio e Jônio com semitons</li>
-        <li>☐ Backing Am: improvisar 2 caixas</li>
-        <li>☐ Worship Am–F–C–G: aplicar no groove</li>
+      <ul style={{ listStyle: 'none', lineHeight: 1.9, fontSize: 15 }}>
+        {itensB.map(it => (
+          <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <input
+              type="checkbox"
+              checked={!!progresso.feitos[it.id]}
+              onChange={() => toggle(it.id)}
+              style={{ width: 20, height: 20, accentColor: '#e94560' }}
+            />
+            <span
+              style={{
+                textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
+                color: progresso.feitos[it.id] ? '#64748b' : undefined,
+                flex: 1,
+              }}
+            >
+              {it.label}
+            </span>
+            <button
+              className="secondary"
+              style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
+              onClick={() => onNavigate(it.tab)}
+            >
+              abrir
+            </button>
+          </li>
+        ))}
       </ul>
     </div>
   )
