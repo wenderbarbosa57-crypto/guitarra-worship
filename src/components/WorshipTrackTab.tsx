@@ -3,11 +3,40 @@ import { useRef, useState } from 'react'
 import { Fretboard } from './Fretboard'
 import { OPEN_NOTES, midiToName } from '../audio'
 
-const PROGRESSAO = [
-  { nome: 'Am', notas: ['A', 'C', 'E'], rootMidi: 45 }, // A2
-  { nome: 'F', notas: ['F', 'A', 'C'], rootMidi: 41 },  // F2
-  { nome: 'C', notas: ['C', 'E', 'G'], rootMidi: 48 },  // C3
-  { nome: 'G', notas: ['G', 'B', 'D'], rootMidi: 43 },  // G2
+interface Acorde {
+  nome: string
+  notas: string[]
+  rootMidi: number
+}
+
+const PROGRESSOES: { nome: string; acordes: Acorde[] }[] = [
+  {
+    nome: 'Am – F – C – G (vi–IV–I–V)',
+    acordes: [
+      { nome: 'Am', notas: ['A', 'C', 'E'], rootMidi: 45 },
+      { nome: 'F', notas: ['F', 'A', 'C'], rootMidi: 41 },
+      { nome: 'C', notas: ['C', 'E', 'G'], rootMidi: 48 },
+      { nome: 'G', notas: ['G', 'B', 'D'], rootMidi: 43 },
+    ],
+  },
+  {
+    nome: 'C – G – Am – F (I–V–vi–IV)',
+    acordes: [
+      { nome: 'C', notas: ['C', 'E', 'G'], rootMidi: 48 },
+      { nome: 'G', notas: ['G', 'B', 'D'], rootMidi: 43 },
+      { nome: 'Am', notas: ['A', 'C', 'E'], rootMidi: 45 },
+      { nome: 'F', notas: ['F', 'A', 'C'], rootMidi: 41 },
+    ],
+  },
+  {
+    nome: 'Am – G – F – E (worship menor)',
+    acordes: [
+      { nome: 'Am', notas: ['A', 'C', 'E'], rootMidi: 45 },
+      { nome: 'G', notas: ['G', 'B', 'D'], rootMidi: 43 },
+      { nome: 'F', notas: ['F', 'A', 'C'], rootMidi: 41 },
+      { nome: 'E', notas: ['E', 'G#', 'B'], rootMidi: 40 },
+    ],
+  },
 ]
 
 const KICK = [1, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0]
@@ -15,12 +44,16 @@ const SNARE = [0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0]
 const HIHAT = [1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0, 1, 0]
 
 export function WorshipTrackTab() {
+  const [progIdx, setProgIdx] = useState(0)
   const [bpm, setBpm] = useState(76)
   const [rodando, setRodando] = useState(false)
   const [idxAcorde, setIdxAcorde] = useState(0)
 
   const ctxRef = useRef<AudioContext | null>(null)
   const timerRef = useRef<number | null>(null)
+
+  const prog = PROGRESSOES[progIdx]
+  const acordeAtual = prog.acordes[idxAcorde]
 
   function playKick(ctx: AudioContext, t: number) {
     const osc = ctx.createOscillator()
@@ -72,8 +105,7 @@ export function WorshipTrackTab() {
   }
 
   function playChord(ctx: AudioContext, midiRoot: number, t: number) {
-    // acorde menor ou maior simples, só para dar "cama" ao improviso
-    const intervals = [0, 4, 7] // vamos tocar maior por padrão; o baixo reforça a fundamental
+    const intervals = [0, 4, 7]
     intervals.forEach(i => {
       const osc = ctx.createOscillator()
       const g = ctx.createGain()
@@ -116,8 +148,8 @@ export function WorshipTrackTab() {
 
     const schedule = () => {
       if (!ctxRef.current) return
-      const idx = Math.floor(step / 16) % 4
-      const acorde = PROGRESSAO[idx]
+      const idx = Math.floor(step / 16) % prog.acordes.length
+      const ac = prog.acordes[idx]
 
       if (KICK[step % 16]) playKick(ctx, startTime + step * stepDur)
       if (SNARE[step % 16]) playSnare(ctx, startTime + step * stepDur)
@@ -125,10 +157,10 @@ export function WorshipTrackTab() {
 
       if (step % 16 === 0) {
         setIdxAcorde(idx)
-        playChord(ctx, acorde.rootMidi, startTime + step * stepDur)
+        playChord(ctx, ac.rootMidi, startTime + step * stepDur)
       }
       if (step % 8 === 0) {
-        playBass(ctx, acorde.rootMidi, startTime + step * stepDur)
+        playBass(ctx, ac.rootMidi, startTime + step * stepDur)
       }
 
       step++
@@ -144,8 +176,6 @@ export function WorshipTrackTab() {
     ctxRef.current = null
     setRodando(false)
   }
-
-  const acordeAtual = PROGRESSAO[idxAcorde]
 
   const highlights: { stringIndex: number; fret: number; color: string; label: string }[] = []
   for (let s = 0; s < 6; s++) {
@@ -165,11 +195,23 @@ export function WorshipTrackTab() {
 
   return (
     <div>
-      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Worship Track — Am → F → C → G</h2>
+      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Worship Track</h2>
       <p style={{ color: '#888', fontSize: 13, marginBottom: 12 }}>
-        Progressão clássica de worship (vi–IV–I–V). O acorde atual aparece em destaque no braço.
-        Improvise com a pentatônica de Lá menor ou toque as notas do acorde no tempo.
+        Escolha uma progressão. O acorde atual aparece em destaque no braço.
       </p>
+
+      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 12 }}>
+        {PROGRESSOES.map((p, i) => (
+          <button
+            key={p.nome}
+            className={progIdx === i ? '' : 'secondary'}
+            style={{ padding: '8px 12px', fontSize: 12 }}
+            onClick={() => { stop(); setProgIdx(i); setIdxAcorde(0) }}
+          >
+            {p.nome}
+          </button>
+        ))}
+      </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         <button onClick={rodando ? stop : start}>{rodando ? 'Parar' : 'Tocar'}</button>
