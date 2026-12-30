@@ -2,9 +2,11 @@
 import { useState, useEffect } from 'react'
 import { Fretboard } from './components/Fretboard'
 import { OctavesTab } from './components/OctavesTab'
+import { CagedTab } from './components/CagedTab'
+import { PentaTab } from './components/PentaTab'
 import { noteMidi, midiToName, playNote } from './audio'
 
-type Tab = 'home' | 'mapa' | 'caca' | 'oitavas'
+type Tab = 'home' | 'mapa' | 'caca' | 'oitavas' | 'caged' | 'penta'
 
 const NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
@@ -15,7 +17,7 @@ export default function App() {
     <div style={{ padding: 16, maxWidth: 900, margin: '0 auto' }}>
       <h1 style={{ fontSize: 24, marginBottom: 4 }}>🎸 Guitarra Worship</h1>
       <p style={{ color: '#888', marginBottom: 16, fontSize: 13 }}>
-        Fase 1: Mapa do braço e CAGED
+        Fase 1 (Mapa + CAGED) e Fase 2 (Pentatônica)
       </p>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
@@ -23,12 +25,16 @@ export default function App() {
         <button className={tab === 'mapa' ? '' : 'secondary'} onClick={() => setTab('mapa')}>Mapa</button>
         <button className={tab === 'caca' ? '' : 'secondary'} onClick={() => setTab('caca')}>Caça-notas</button>
         <button className={tab === 'oitavas' ? '' : 'secondary'} onClick={() => setTab('oitavas')}>Oitavas</button>
+        <button className={tab === 'caged' ? '' : 'secondary'} onClick={() => setTab('caged')}>CAGED</button>
+        <button className={tab === 'penta' ? '' : 'secondary'} onClick={() => setTab('penta')}>Penta</button>
       </div>
 
       {tab === 'home' && <HomeTab />}
       {tab === 'mapa' && <MapaTab />}
       {tab === 'caca' && <CacaTab />}
       {tab === 'oitavas' && <OctavesTab />}
+      {tab === 'caged' && <CagedTab />}
+      {tab === 'penta' && <PentaTab />}
     </div>
   )
 }
@@ -41,11 +47,12 @@ function HomeTab() {
         <li>☐ Caça-notas: decorar 5ª e 6ª cordas</li>
         <li>☐ Mapa: ouvir e fixar as notas</li>
         <li>☐ Oitavas: padrão 2 cordas + 2 casas</li>
+        <li>☐ CAGED: estudo + quiz das 5 formas</li>
       </ul>
       <h2 style={{ fontSize: 18, margin: '22px 0 10px' }}>Sessão B — Aplicação & Linguagem</h2>
       <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 15 }}>
-        <li>☐ Pentatônica: Caixa 1 em Lá menor (em breve)</li>
-        <li>☐ Conexão Caixa 1 → Caixa 2 (em breve)</li>
+        <li>☐ Pentatônica: Caixa 1 em Lá menor</li>
+        <li>☐ Conexão Caixa 1 → Caixa 2</li>
         <li>☐ Backing track Am (em breve)</li>
       </ul>
     </div>
