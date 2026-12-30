@@ -1,14 +1,16 @@
 // src/App.tsx
 import { useState, useEffect } from 'react'
 import { Fretboard } from './components/Fretboard'
+import { OctavesTab } from './components/OctavesTab'
 import { noteMidi, midiToName, playNote } from './audio'
 
-type Tab = 'home' | 'mapa' | 'caca'
+type Tab = 'home' | 'mapa' | 'caca' | 'oitavas'
 
 const NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
 export default function App() {
   const [tab, setTab] = useState<Tab>('home')
+
   return (
     <div style={{ padding: 16, maxWidth: 900, margin: '0 auto' }}>
       <h1 style={{ fontSize: 24, marginBottom: 4 }}>🎸 Guitarra Worship</h1>
@@ -17,20 +19,16 @@ export default function App() {
       </p>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
-        <button className={tab === 'home' ? '' : 'secondary'} onClick={() => setTab('home')}>
-          Rotina
-        </button>
-        <button className={tab === 'mapa' ? '' : 'secondary'} onClick={() => setTab('mapa')}>
-          Mapa
-        </button>
-        <button className={tab === 'caca' ? '' : 'secondary'} onClick={() => setTab('caca')}>
-          Caça-notas
-        </button>
+        <button className={tab === 'home' ? '' : 'secondary'} onClick={() => setTab('home')}>Rotina</button>
+        <button className={tab === 'mapa' ? '' : 'secondary'} onClick={() => setTab('mapa')}>Mapa</button>
+        <button className={tab === 'caca' ? '' : 'secondary'} onClick={() => setTab('caca')}>Caça-notas</button>
+        <button className={tab === 'oitavas' ? '' : 'secondary'} onClick={() => setTab('oitavas')}>Oitavas</button>
       </div>
 
       {tab === 'home' && <HomeTab />}
       {tab === 'mapa' && <MapaTab />}
       {tab === 'caca' && <CacaTab />}
+      {tab === 'oitavas' && <OctavesTab />}
     </div>
   )
 }
@@ -42,12 +40,12 @@ function HomeTab() {
       <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 15 }}>
         <li>☐ Caça-notas: decorar 5ª e 6ª cordas</li>
         <li>☐ Mapa: ouvir e fixar as notas</li>
-        <li>☐ Quiz CAGED (em breve)</li>
+        <li>☐ Oitavas: padrão 2 cordas + 2 casas</li>
       </ul>
       <h2 style={{ fontSize: 18, margin: '22px 0 10px' }}>Sessão B — Aplicação & Linguagem</h2>
       <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 15 }}>
-        <li>☐ Pentatônica: Caixa 1 em Lá menor</li>
-        <li>☐ Conexão Caixa 1 → Caixa 2</li>
+        <li>☐ Pentatônica: Caixa 1 em Lá menor (em breve)</li>
+        <li>☐ Conexão Caixa 1 → Caixa 2 (em breve)</li>
         <li>☐ Backing track Am (em breve)</li>
       </ul>
     </div>
@@ -80,7 +78,9 @@ function MapaTab() {
 
       <Fretboard
         highlightNote={nota}
-        onCellClick={(s, f) => setUltima(`${midiToName(noteMidi(s, f))} (corda ${6 - s}, casa ${f})`)}
+        onCellClick={(s, f) =>
+          setUltima(`${midiToName(noteMidi(s, f))} (corda ${6 - s}, casa ${f})`)
+        }
       />
 
       <p style={{ marginTop: 12, color: '#94a3b8', fontSize: 13 }}>
@@ -115,7 +115,6 @@ function CacaTab() {
   }
 
   function aoClicar(sIdx: number, fret: number) {
-    playNote(sIdx, fret)
     if (!rodando) return
     const name = midiToName(noteMidi(sIdx, fret))
     if (name === nota) {
@@ -131,7 +130,7 @@ function CacaTab() {
     <div>
       <h2 style={{ fontSize: 18, marginBottom: 8 }}>Caça-notas</h2>
       <p style={{ color: '#888', fontSize: 13, marginBottom: 12 }}>
-        Encontre todas as posições da nota <strong>{nota}</strong> no braço em 30 segundos. Toque nas casas!
+        Encontre todas as posições da nota <strong>{nota}</strong> no braço em 30 segundos.
       </p>
 
       <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
@@ -150,13 +149,22 @@ function CacaTab() {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 14 }}>
         <div style={{ fontSize: 40, fontWeight: 700 }}>{tempo}s</div>
-        <div style={{ fontSize: 16 }}>Acertos: <strong style={{ color: '#e94560' }}>{acertos}</strong></div>
+        <div style={{ fontSize: 16 }}>
+          Acertos: <strong style={{ color: '#e94560' }}>{acertos}</strong>
+        </div>
         <button onClick={iniciar} disabled={rodando}>
           {rodando ? 'Correndo...' : 'Iniciar'}
         </button>
       </div>
 
-      <Fretboard highlightNote={null} onCellClick={aoClicar} />
+      <Fretboard
+        highlightNote={null}
+        highlights={casasFeitas.map(key => {
+          const [s, f] = key.split('-').map(Number)
+          return { stringIndex: s, fret: f, color: '#22c55e', label: nota }
+        })}
+        onCellClick={aoClicar}
+      />
 
       {acertos >= 7 && rodando && (
         <p style={{ color: '#22c55e', marginTop: 12, fontWeight: 600 }}>
