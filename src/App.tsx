@@ -7,6 +7,9 @@ import { PentaTab } from './components/PentaTab'
 import { BackingTrackTab } from './components/BackingTrackTab'
 import { BendTab } from './components/BendTab'
 import { LegatoTab } from './components/LegatoTab'
+import { CampoTab } from './components/CampoTab'
+import { ModosTab } from './components/ModosTab'
+import { WorshipTrackTab } from './components/WorshipTrackTab'
 import { noteMidi, midiToName } from './audio'
 
 type Tab =
@@ -19,6 +22,9 @@ type Tab =
   | 'backing'
   | 'bend'
   | 'legato'
+  | 'campo'
+  | 'modos'
+  | 'worship'
 
 const NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
@@ -29,7 +35,7 @@ export default function App() {
     <div style={{ padding: 16, maxWidth: 900, margin: '0 auto' }}>
       <h1 style={{ fontSize: 24, marginBottom: 4 }}>🎸 Guitarra Worship</h1>
       <p style={{ color: '#888', marginBottom: 16, fontSize: 13 }}>
-        Fase 1 (Mapa + CAGED) • Fase 2 (Pentatônica) • Fase 3 (Expressão + Backing)
+        Fases 1 a 4 completas: Mapa, CAGED, Pentatônica, Expressão, Campo Harmônico e Worship.
       </p>
 
       <div style={{ display: 'flex', gap: 8, marginBottom: 20, flexWrap: 'wrap' }}>
@@ -39,9 +45,12 @@ export default function App() {
         <button className={tab === 'oitavas' ? '' : 'secondary'} onClick={() => setTab('oitavas')}>Oitavas</button>
         <button className={tab === 'caged' ? '' : 'secondary'} onClick={() => setTab('caged')}>CAGED</button>
         <button className={tab === 'penta' ? '' : 'secondary'} onClick={() => setTab('penta')}>Penta</button>
-        <button className={tab === 'backing' ? '' : 'secondary'} onClick={() => setTab('backing')}>Backing</button>
         <button className={tab === 'bend' ? '' : 'secondary'} onClick={() => setTab('bend')}>Bend</button>
         <button className={tab === 'legato' ? '' : 'secondary'} onClick={() => setTab('legato')}>Legato</button>
+        <button className={tab === 'campo' ? '' : 'secondary'} onClick={() => setTab('campo')}>Campo</button>
+        <button className={tab === 'modos' ? '' : 'secondary'} onClick={() => setTab('modos')}>Modos</button>
+        <button className={tab === 'backing' ? '' : 'secondary'} onClick={() => setTab('backing')}>Backing</button>
+        <button className={tab === 'worship' ? '' : 'secondary'} onClick={() => setTab('worship')}>Worship</button>
       </div>
 
       {tab === 'home' && <HomeTab />}
@@ -50,9 +59,12 @@ export default function App() {
       {tab === 'oitavas' && <OctavesTab />}
       {tab === 'caged' && <CagedTab />}
       {tab === 'penta' && <PentaTab />}
-      {tab === 'backing' && <BackingTrackTab />}
       {tab === 'bend' && <BendTab />}
       {tab === 'legato' && <LegatoTab />}
+      {tab === 'campo' && <CampoTab />}
+      {tab === 'modos' && <ModosTab />}
+      {tab === 'backing' && <BackingTrackTab />}
+      {tab === 'worship' && <WorshipTrackTab />}
     </div>
   )
 }
@@ -71,9 +83,11 @@ function HomeTab() {
       </ul>
       <h2 style={{ fontSize: 18, margin: '22px 0 10px' }}>Sessão B — Aplicação & Linguagem</h2>
       <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 15 }}>
-        <li>☐ Pentatônica: Caixa 1 em Lá menor</li>
-        <li>☐ Conexão Caixa 1 → Caixa 2</li>
-        <li>☐ Backing track Am: improvisar 2 caixas</li>
+        <li>☐ Pentatônica: Caixa 1 e 2 em Lá menor</li>
+        <li>☐ Campo harmônico: notas do acorde (chord tones)</li>
+        <li>☐ Modos: Eólio e Jônio com semitons</li>
+        <li>☐ Backing Am: improvisar 2 caixas</li>
+        <li>☐ Worship Am–F–C–G: aplicar no groove</li>
       </ul>
     </div>
   )
