@@ -121,14 +121,16 @@ export function Fretboard({ highlightNote, highlights = [], onCellClick }: Props
 
             return (
               <g key={`${sIdx}-${fret}`}>
-                {/* zona de toque circular generosa, evita conflito com scroll */}
                 <circle
                   cx={cx}
                   cy={y}
                   r={Math.min(fretWidth, stringGap) / 2}
                   fill="transparent"
-                  style={{ cursor: 'pointer', touchAction: 'manipulation' }}
-                  onClick={() => handleClick(sIdx, fret)}
+                  style={{ cursor: 'pointer', touchAction: 'none' }}
+                  onPointerDown={e => {
+                    e.preventDefault()
+                    handleClick(sIdx, fret)
+                  }}
                 />
                 {isNoteMatch && (
                   <>
