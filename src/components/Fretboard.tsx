@@ -1,16 +1,24 @@
 // src/components/Fretboard.tsx
 import { noteMidi, midiToName, playNote } from '../audio'
 
+interface Highlight {
+  stringIndex: number
+  fret: number
+  color?: string
+  label?: string
+}
+
 interface Props {
   highlightNote?: string | null
+  highlights?: Highlight[]
   onCellClick?: (stringIndex: number, fret: number) => void
 }
 
 const STRINGS = 6
 const FRETS = 12
-const OPEN = [40, 45, 50, 55, 59, 64] // 6ª até 1ª corda
+const OPEN = [40, 45, 50, 55, 59, 64]
 
-export function Fretboard({ highlightNote, onCellClick }: Props) {
+export function Fretboard({ highlightNote, highlights = [], onCellClick }: Props) {
   const width = 760
   const height = 260
   const padLeft = 40
@@ -26,13 +34,15 @@ export function Fretboard({ highlightNote, onCellClick }: Props) {
     onCellClick?.(stringIndex, fret)
   }
 
+  const highlightMap = new Map<string, Highlight>()
+  highlights.forEach(h => highlightMap.set(`${h.stringIndex}-${h.fret}`, h))
+
   return (
     <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        style={{ width: '100%', minWidth: 600, display: 'block' }}
+        style={{ width: '100%', minWidth: 600, display: 'block', touchAction: 'manipulation' }}
       >
-        {/* fundo do braço */}
         <rect
           x={padLeft}
           y={padTop - 10}
@@ -43,7 +53,6 @@ export function Fretboard({ highlightNote, onCellClick }: Props) {
           strokeWidth={1}
         />
 
-        {/* casas (trastes) */}
         {Array.from({ length: FRETS }).map((_, i) => {
           const x = padLeft + (i + 1) * fretWidth
           return (
@@ -59,7 +68,6 @@ export function Fretboard({ highlightNote, onCellClick }: Props) {
           )
         })}
 
-        {/* números das casas */}
         {[3, 5, 7, 9, 12].map(n => (
           <text
             key={`num-${n}`}
@@ -73,7 +81,6 @@ export function Fretboard({ highlightNote, onCellClick }: Props) {
           </text>
         ))}
 
-        {/* inlays (bolinhas) */}
         {[3, 5, 7, 9].map(n => (
           <circle
             key={`inlay-${n}`}
@@ -83,13 +90,10 @@ export function Fretboard({ highlightNote, onCellClick }: Props) {
             fill="#475569"
           />
         ))}
-        {/* inlay duplo da casa 12 */}
         <circle cx={padLeft + 11.5 * fretWidth} cy={height / 2 - 25} r={5} fill="#475569" />
         <circle cx={padLeft + 11.5 * fretWidth} cy={height / 2 + 25} r={5} fill="#475569" />
 
-        {/* cordas */}
         {Array.from({ length: STRINGS }).map((_, idx) => {
-          // idx 0 = corda 6 (grave, em cima ou embaixo? Vamos deixar 6ª em cima para leitura)
           const y = padTop + idx * stringGap
           const thickness = 3 - idx * 0.35
           return (
@@ -105,7 +109,6 @@ export function Fretboard({ highlightNote, onCellClick }: Props) {
           )
         })}
 
-        {/* zonas clicáveis e notas destacadas */}
         {Array.from({ length: STRINGS }).map((_, sIdx) => {
           const y = padTop + sIdx * stringGap
           return Array.from({ length: FRETS }).map((_, fIdx) => {
@@ -113,22 +116,23 @@ export function Fretboard({ highlightNote, onCellClick }: Props) {
             const cx = padLeft + (fret - 0.5) * fretWidth
             const midi = OPEN[sIdx] + fret
             const name = midiToName(midi)
-            const isMatch = highlightNote && name === highlightNote
+            const isNoteMatch = highlightNote && name === highlightNote
+            const custom = highlightMap.get(`${sIdx}-${fret}`)
 
             return (
               <g key={`${sIdx}-${fret}`}>
-                <rect
-                  x={padLeft + fIdx * fretWidth}
-                  y={y - stringGap / 2}
-                  width={fretWidth}
-                  height={stringGap}
+                {/* zona de toque circular generosa, evita conflito com scroll */}
+                <circle
+                  cx={cx}
+                  cy={y}
+                  r={Math.min(fretWidth, stringGap) / 2}
                   fill="transparent"
-                  style={{ cursor: 'pointer' }}
+                  style={{ cursor: 'pointer', touchAction: 'manipulation' }}
                   onClick={() => handleClick(sIdx, fret)}
                 />
-                {isMatch && (
+                {isNoteMatch && (
                   <>
-                    <circle cx={cx} cy={y} r={10} fill="#e94560" />
+                    <circle cx={cx} cy={y} r={10} fill="#e94560" pointerEvents="none" />
                     <text
                       x={cx}
                       y={y + 4}
@@ -140,6 +144,30 @@ export function Fretboard({ highlightNote, onCellClick }: Props) {
                     >
                       {name}
                     </text>
+                  </>
+                )}
+                {custom && (
+                  <>
+                    <circle
+                      cx={cx}
+                      cy={y}
+                      r={11}
+                      fill={custom.color || '#22c55e'}
+                      pointerEvents="none"
+                    />
+                    {custom.label && (
+                      <text
+                        x={cx}
+                        y={y + 4}
+                        fill="#fff"
+                        fontSize={9}
+                        fontWeight={700}
+                        textAnchor="middle"
+                        style={{ pointerEvents: 'none' }}
+                      >
+                        {custom.label}
+                      </text>
+                    )}
                   </>
                 )}
               </g>
