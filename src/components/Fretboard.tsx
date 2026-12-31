@@ -38,10 +38,18 @@ export function Fretboard({ highlightNote, highlights = [], onCellClick }: Props
   highlights.forEach(h => highlightMap.set(`${h.stringIndex}-${h.fret}`, h))
 
   return (
-    <div style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+    <div
+      className="fretboard-wrap"
+      style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}
+    >
       <svg
         viewBox={`0 0 ${width} ${height}`}
-        style={{ width: '100%', minWidth: 600, display: 'block', touchAction: 'manipulation' }}
+        style={{
+          width: '100%',
+          minWidth: 600,
+          display: 'block',
+          touchAction: 'manipulation',
+        }}
       >
         <rect
           x={padLeft}
