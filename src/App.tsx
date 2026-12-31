@@ -14,7 +14,7 @@ import { MetronomoTab } from './components/MetronomoTab'
 import { AfinadorTab } from './components/AfinadorTab'
 import { HowTo } from './components/HowTo'
 import { noteMidi, midiToName } from './audio'
-import { carregarProgresso, toggleItem, type DayProgress } from './storage'
+import { carregarProgresso, toggleItem, marcarFeito, type DayProgress } from './storage'
 
 type Tab =
   | 'home'
@@ -320,6 +320,7 @@ interface BlocoPratica {
   tab: Tab
 }
 
+// IDs alinhados com os itens da Rotina (HojeTab) para sincronizar o checklist
 const BLOCOS: BlocoPratica[] = [
   {
     id: 'a-mapa',
@@ -391,6 +392,7 @@ function PraticaGuiada({
   const [restante, setRestante] = useState<number>(BLOCOS[idxInicial].segundos)
   const [rodando, setRodando] = useState(false)
   const [concluidos, setConcluidos] = useState<Record<string, boolean>>({})
+  const [flash, setFlash] = useState(false)
   const timerRef = useRef<number | null>(null)
 
   const bloco = BLOCOS[idx]
@@ -419,6 +421,9 @@ function PraticaGuiada({
   function marcarConcluido() {
     setConcluidos(c => ({ ...c, [bloco.id]: true }))
     onConcluirBloco(bloco.id)
+    setFlash(true)
+    setTimeout(() => setFlash(false), 600)
+
     if (idx < BLOCOS.length - 1) {
       const proximo = idx + 1
       setIdx(proximo)
@@ -448,12 +453,15 @@ function PraticaGuiada({
   return (
     <div
       style={{
-        background: 'linear-gradient(180deg, #1b2542, #16213e)',
+        background: flash
+          ? 'linear-gradient(180deg, #14532d, #166534)'
+          : 'linear-gradient(180deg, #1b2542, #16213e)',
         borderRadius: 16,
         padding: 18,
         marginBottom: 20,
-        border: '1px solid #24305a',
+        border: `1px solid ${flash ? '#22c55e' : '#24305a'}`,
         boxShadow: '0 6px 20px rgba(0,0,0,0.25)',
+        transition: 'background 0.3s, border-color 0.3s',
       }}
     >
       <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 6, letterSpacing: 0.5 }}>
@@ -510,6 +518,10 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
 
   function toggle(id: string) {
     setProgresso(toggleItem(id))
+  }
+
+  function concluirBloco(id: string) {
+    setProgresso(marcarFeito(id))
   }
 
   const itensA: { id: string; label: string; tab: Tab; como: string }[] = [
@@ -595,7 +607,7 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
 
   return (
     <div>
-      <PraticaGuiada onAbrirTab={onNavigate} onConcluirBloco={toggle} />
+      <PraticaGuiada onAbrirTab={onNavigate} onConcluirBloco={concluirBloco} />
 
       <div
         style={{
