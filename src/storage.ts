@@ -41,3 +41,10 @@ export function toggleItem(id: string): DayProgress {
   salvarProgresso(atual)
   return atual
 }
+
+export function marcarFeito(id: string): DayProgress {
+  const atual = carregarProgresso()
+  atual.feitos[id] = true
+  salvarProgresso(atual)
+  return atual
+}
