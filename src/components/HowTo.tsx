@@ -1,3 +1,4 @@
+// src/components/HowTo.tsx
 import { useState } from 'react'
 
 export function HowTo({ passos }: { passos: string[] }) {
@@ -12,16 +13,18 @@ export function HowTo({ passos }: { passos: string[] }) {
         marginBottom: 16,
         fontSize: 13,
         lineHeight: 1.6,
+        border: '1px solid #1f2a4a',
       }}
     >
       <button
+        className="ghost"
         onClick={() => setAberto(v => !v)}
         style={{
-          background: 'transparent',
           color: '#e94560',
           padding: 0,
           fontSize: 13,
           fontWeight: 700,
+          boxShadow: 'none',
         }}
       >
         {aberto ? '▾ Como fazer' : '▸ Como fazer'}
