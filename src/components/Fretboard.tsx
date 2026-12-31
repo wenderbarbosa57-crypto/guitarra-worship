@@ -1,4 +1,5 @@
 // src/components/Fretboard.tsx
+import { useState } from 'react'
 import { noteMidi, midiToName, playNote } from '../audio'
 
 interface Highlight {
@@ -12,9 +13,8 @@ interface Props {
   highlightNote?: string | null
   highlights?: Highlight[]
   onCellClick?: (stringIndex: number, fret: number) => void
-  /** Quando true, o braço ocupa a tela toda em modal. */
-  fullscreen?: boolean
-  onCloseFullscreen?: () => void
+  /** Mostra o botão de Modo Palco no canto do braço (padrão: true). */
+  showStageButton?: boolean
 }
 
 const STRINGS = 6
@@ -25,9 +25,10 @@ export function Fretboard({
   highlightNote,
   highlights = [],
   onCellClick,
-  fullscreen = false,
-  onCloseFullscreen,
+  showStageButton = true,
 }: Props) {
+  const [palco, setPalco] = useState(false)
+
   const width = 760
   const height = 260
   const padLeft = 40
@@ -197,34 +198,49 @@ export function Fretboard({
     </div>
   )
 
-  if (!fullscreen) return board
+  if (!palco) {
+    return (
+      <div style={{ position: 'relative' }}>
+        {showStageButton && (
+          <button
+            className="secondary"
+            title="Modo Palco (tela cheia)"
+            onClick={() => setPalco(true)}
+            style={{
+              position: 'absolute',
+              top: 8,
+              right: 8,
+              zIndex: 2,
+              padding: '6px 10px',
+              fontSize: 16,
+            }}
+          >
+            ⛶
+          </button>
+        )}
+        {board}
+      </div>
+    )
+  }
 
   return (
     <div
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(5, 8, 20, 0.96)',
+        background: 'rgba(5, 8, 20, 0.97)',
         zIndex: 1000,
         display: 'flex',
         flexDirection: 'column',
         padding: 16,
       }}
     >
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: 12,
-        }}
-      >
-        <span style={{ fontSize: 14, color: '#94a3b8' }}>Braço em tela cheia</span>
-        <button className="secondary" style={{ padding: '8px 14px', fontSize: 13 }} onClick={onCloseFullscreen}>
-          Fechar
-        </button>
+      <button className="stage-close secondary" onClick={() => setPalco(false)}>
+        Fechar
+      </button>
+      <div style={{ flex: 1, display: 'flex', alignItems: 'center', paddingTop: 56 }}>
+        {board}
       </div>
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center' }}>{board}</div>
     </div>
   )
 }
