@@ -9,24 +9,31 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
-        name: 'Guitarra Worship',
-        short_name: 'Guitarra',
+        name: 'Guitars WS',
+        short_name: 'Guitars WS',
         description: 'Treino de guitarra para worship',
-        theme_color: '#1a1a2e',
-        background_color: '#1a1a2e',
+        theme_color: '#0b1020',
+        background_color: '#0b1020',
         display: 'standalone',
+        start_url: '/guitarra-worship/',
         icons: [
           {
-            src: 'icon.svg',
+            src: 'icon.png',
             sizes: '512x512',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any'
           },
           {
-            src: 'icon.svg',
+            src: 'icon.png',
             sizes: '192x192',
-            type: 'image/svg+xml',
+            type: 'image/png',
             purpose: 'any'
+          },
+          {
+            src: 'icon.png',
+            sizes: '512x512',
+            type: 'image/png',
+            purpose: 'maskable'
           }
         ]
       }
