@@ -33,11 +33,6 @@ function getMaster(): GainNode {
   return masterGain!
 }
 
-/**
- * Síntese Karplus-Strong: simula corda dedilhada.
- * Gera um buffer curto de ruído e faz um filtro passa-baixa em loop,
- * que é fisicamente o que uma corda faz.
- */
 function pluckBuffer(c: AudioContext, freq: number, duration = 1.4): AudioBuffer {
   const sr = c.sampleRate
   const len = Math.floor(sr * duration)
@@ -47,7 +42,6 @@ function pluckBuffer(c: AudioContext, freq: number, duration = 1.4): AudioBuffer
   const period = Math.max(2, Math.round(sr / freq))
   const ring = new Float32Array(period)
 
-  // excitação inicial: ruído filtrado (simula a palhetada)
   let prev = 0
   for (let i = 0; i < period; i++) {
     const noise = Math.random() * 2 - 1
@@ -55,7 +49,6 @@ function pluckBuffer(c: AudioContext, freq: number, duration = 1.4): AudioBuffer
     ring[i] = prev
   }
 
-  // decaimento (quanto maior a corda/nota, mais sustenta)
   const decay = 0.996 - Math.min(0.004, freq / 400000)
 
   let idx = 0
@@ -68,7 +61,6 @@ function pluckBuffer(c: AudioContext, freq: number, duration = 1.4): AudioBuffer
     idx = (idx + 1) % period
   }
 
-  // fade final para não estalar
   const fade = Math.floor(sr * 0.05)
   for (let i = 0; i < fade; i++) {
     out[len - 1 - i] *= i / fade
@@ -84,19 +76,16 @@ export function playNote(stringIndex: number, fret: number, velocity = 1) {
   const src = c.createBufferSource()
   src.buffer = pluckBuffer(c, freq, fret > 8 ? 1.0 : 1.4)
 
-  // filtro de corpo (dá "madeira" ao som)
   const body = c.createBiquadFilter()
   body.type = 'peaking'
   body.frequency.value = 220
   body.Q.value = 1.2
   body.gain.value = 4
 
-  // filtro passa-baixa suave (corta agudos duros)
   const lp = c.createBiquadFilter()
   lp.type = 'lowpass'
   lp.frequency.value = Math.min(8000, freq * 6 + 1200)
 
-  // filtro passa-altas para limpar subgraves
   const hp = c.createBiquadFilter()
   hp.type = 'highpass'
   hp.frequency.value = 80
@@ -113,16 +102,36 @@ export function playNote(stringIndex: number, fret: number, velocity = 1) {
   src.start()
 }
 
-/** Toca um acorde dedilhado (arpejo rápido) — usado nos backings */
 export function strum(stringIndices: number[], frets: number[], spread = 0.025) {
-  const c = getCtx()
-  const t0 = c.currentTime
   stringIndices.forEach((s, i) => {
     const delay = i * spread
-    const osc = c.createOscillator()
-    // fallback: usa Karplus via setTimeout — mais simples para arpejo
     setTimeout(() => playNote(s, frets[i], 0.85), delay * 1000)
-    osc.disconnect()
   })
-  void t0
+}
+
+/** Som curto de feedback (acerto/erro) — não usa Karplus para ser rápido. */
+export function playFeedback(tipo: 'ok' | 'erro') {
+  const c = getCtx()
+  const t = c.currentTime
+  const osc = c.createOscillator()
+  const g = c.createGain()
+
+  if (tipo === 'ok') {
+    osc.type = 'sine'
+    osc.frequency.setValueAtTime(880, t)
+    osc.frequency.exponentialRampToValueAtTime(1320, t + 0.08)
+  } else {
+    osc.type = 'square'
+    osc.frequency.setValueAtTime(220, t)
+    osc.frequency.exponentialRampToValueAtTime(110, t + 0.12)
+  }
+
+  g.gain.setValueAtTime(0.0001, t)
+  g.gain.exponentialRampToValueAtTime(0.2, t + 0.01)
+  g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15)
+
+  osc.connect(g)
+  g.connect(getMaster())
+  osc.start(t)
+  osc.stop(t + 0.16)
 }
