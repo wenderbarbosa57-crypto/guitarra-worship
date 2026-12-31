@@ -81,7 +81,7 @@ export default function App() {
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           <span style={{ fontSize: 22 }}>🎸</span>
-          <h1 style={{ fontSize: 18, fontWeight: 700 }}>Guitarra Worship</h1>
+          <h1 style={{ fontSize: 18, fontWeight: 700 }}>Guitars WS</h1>
         </div>
         <button
           className={tab === 'home' ? '' : 'secondary'}
