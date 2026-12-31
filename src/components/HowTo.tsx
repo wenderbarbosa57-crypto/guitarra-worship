@@ -1,4 +1,3 @@
-// src/components/HowTo.tsx
 import { useState } from 'react'
 
 export function HowTo({ passos }: { passos: string[] }) {
