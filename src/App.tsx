@@ -15,7 +15,7 @@ import { AfinadorTab } from './components/AfinadorTab'
 import { ArpejosTab } from './components/ArpejosTab'
 import { ChordTonesTab } from './components/ChordTonesTab'
 import { HowTo } from './components/HowTo'
-import { noteMidi, midiToName } from './audio'
+import { noteMidi, midiToName, playFeedback } from './audio'
 import { carregarProgresso, toggleItem, marcarFeito, type DayProgress } from './storage'
 
 type Tab =
@@ -138,7 +138,7 @@ export default function App() {
               'Escolha uma nota no topo (ex: A).',
               'Ela acende em vermelho no braço, em todas as casas onde existe.',
               'Toque nas casas do braço para ouvir o som de cada nota.',
-              'Repita o processo com outras notas até bater o olho e saber onde estão.',
+              'Use o botão ⛶ para tela cheia do braço no tablet.',
             ]}
           />
           <MapaTab />
@@ -152,7 +152,7 @@ export default function App() {
               'Escolha a nota que quer treinar.',
               'Clique em Iniciar (30 segundos).',
               'Toque no braço do app as casas onde existe a nota escolhida.',
-              'Cada acerto acende verde e soma ponto. Meta: 7 acertos.',
+              'Cada acerto acende verde, toca um bipe e soma ponto. Meta: 7 acertos.',
             ]}
           />
           <CacaTab />
@@ -291,8 +291,8 @@ export default function App() {
             passos={[
               'Clique em Iniciar. O app sorteia um acorde e uma nota-alvo.',
               'Toque no braço a nota pedida (fundamental, terça ou quinta).',
-              'Acerto soma ponto e sorteia um novo alvo.',
-              'Meta: 10 acertos em 30 segundos. É o exercício que mais desenvolve ouvido para worship.',
+              'Acerto soma ponto e sorteia um novo alvo (com bipe).',
+              'Meta: 10 acertos em 30 segundos.',
             ]}
           />
           <ChordTonesTab />
@@ -788,10 +788,21 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
 function MapaTab() {
   const [nota, setNota] = useState<string>('A')
   const [ultima, setUltima] = useState<string>('')
+  const [full, setFull] = useState(false)
 
   return (
     <div>
-      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Mapa do braço</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+        <h2 style={{ fontSize: 18 }}>Mapa do braço</h2>
+        <button
+          className="ghost"
+          style={{ fontSize: 18 }}
+          title="Tela cheia"
+          onClick={() => setFull(true)}
+        >
+          ⛶
+        </button>
+      </div>
 
       <div className="notas-grid" style={{ marginBottom: 14 }}>
         {NOTAS.map(n => (
@@ -808,6 +819,8 @@ function MapaTab() {
 
       <Fretboard
         highlightNote={nota}
+        fullscreen={full}
+        onCloseFullscreen={() => setFull(false)}
         onCellClick={(s, f) =>
           setUltima(`${midiToName(noteMidi(s, f))} (corda ${6 - s}, casa ${f})`)
         }
@@ -828,6 +841,7 @@ function CacaTab() {
   const [rodando, setRodando] = useState(false)
   const [acertos, setAcertos] = useState(0)
   const [casasFeitas, setCasasFeitas] = useState<string[]>([])
+  const [full, setFull] = useState(false)
 
   useEffect(() => {
     if (!rodando) return
@@ -854,13 +868,24 @@ function CacaTab() {
       if (!casasFeitas.includes(key)) {
         setCasasFeitas(prev => [...prev, key])
         setAcertos(a => a + 1)
+        playFeedback('ok')
       }
     }
   }
 
   return (
     <div>
-      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Caça-notas</h2>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+        <h2 style={{ fontSize: 18 }}>Caça-notas</h2>
+        <button
+          className="ghost"
+          style={{ fontSize: 18 }}
+          title="Tela cheia"
+          onClick={() => setFull(true)}
+        >
+          ⛶
+        </button>
+      </div>
 
       <div className="notas-grid" style={{ marginBottom: 14 }}>
         {NOTAS.map(n => (
@@ -890,6 +915,8 @@ function CacaTab() {
 
       <Fretboard
         highlightNote={null}
+        fullscreen={full}
+        onCloseFullscreen={() => setFull(false)}
         highlights={casasFeitas.map(key => {
           const [s, f] = key.split('-').map(Number)
           return { stringIndex: s, fret: f, color: '#22c55e', label: nota }
