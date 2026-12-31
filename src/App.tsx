@@ -12,6 +12,8 @@ import { ModosTab } from './components/ModosTab'
 import { WorshipTrackTab } from './components/WorshipTrackTab'
 import { MetronomoTab } from './components/MetronomoTab'
 import { AfinadorTab } from './components/AfinadorTab'
+import { ArpejosTab } from './components/ArpejosTab'
+import { ChordTonesTab } from './components/ChordTonesTab'
 import { HowTo } from './components/HowTo'
 import { noteMidi, midiToName } from './audio'
 import { carregarProgresso, toggleItem, marcarFeito, type DayProgress } from './storage'
@@ -28,9 +30,11 @@ type Tab =
   | 'metro'
   | 'afinador'
   | 'campo'
+  | 'arpejos'
   | 'modos'
   | 'backing'
   | 'worship'
+  | 'chordtones'
 
 const NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
@@ -58,6 +62,8 @@ const GRUPOS: { nome: string; itens: { id: Tab; label: string }[] }[] = [
     nome: 'Tocar',
     itens: [
       { id: 'campo', label: 'Campo' },
+      { id: 'arpejos', label: 'Arpejos' },
+      { id: 'chordtones', label: 'Chord Tones' },
       { id: 'modos', label: 'Modos' },
       { id: 'backing', label: 'Backing' },
       { id: 'worship', label: 'Worship' },
@@ -265,6 +271,34 @@ export default function App() {
         </>
       )}
 
+      {tab === 'arpejos' && (
+        <>
+          <HowTo
+            passos={[
+              'Escolha um acorde de worship (Am, F, C, G, Dm, Em).',
+              'Vermelho = fundamental, azul = terça, verde = quinta.',
+              'Toque o arpejo em ordem: fund → 3ª → 5ª, em várias regiões.',
+              'Decore onde estão essas três notas em qualquer casa do braço.',
+            ]}
+          />
+          <ArpejosTab />
+        </>
+      )}
+
+      {tab === 'chordtones' && (
+        <>
+          <HowTo
+            passos={[
+              'Clique em Iniciar. O app sorteia um acorde e uma nota-alvo.',
+              'Toque no braço a nota pedida (fundamental, terça ou quinta).',
+              'Acerto soma ponto e sorteia um novo alvo.',
+              'Meta: 10 acertos em 30 segundos. É o exercício que mais desenvolve ouvido para worship.',
+            ]}
+          />
+          <ChordTonesTab />
+        </>
+      )}
+
       {tab === 'modos' && (
         <>
           <HowTo
@@ -286,7 +320,7 @@ export default function App() {
               'Clique em Tocar e ajuste o BPM.',
               'O loop é Am → Dm → G → C.',
               'Improvise usando a Caixa 1 ou 2 da pentatônica de Am.',
-              'Foque em notas do acorde atual (Campo) no momento em que ele muda.',
+              'Foque em notas do acorde atual (Campo/Arpejos) no momento em que ele muda.',
             ]}
           />
           <BackingTrackTab />
@@ -348,6 +382,13 @@ const BLOCOS: BlocoPratica[] = [
     descricao: 'Toque as notas em sequência em Lá menor.',
     segundos: 240,
     tab: 'penta',
+  },
+  {
+    id: 'b-chordtones',
+    titulo: 'Chord Tones',
+    descricao: 'Toque a nota-alvo pedida dentro do tempo.',
+    segundos: 180,
+    tab: 'chordtones',
   },
   {
     id: 'b-backing',
@@ -574,6 +615,12 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
       label: 'Campo harmônico: notas do acorde',
       tab: 'campo',
       como: 'Toque fundamental, terça e quinta.',
+    },
+    {
+      id: 'b-chordtones',
+      label: 'Chord Tones: improviso guiado',
+      tab: 'chordtones',
+      como: 'Toque a nota-alvo pedida em 30s.',
     },
     {
       id: 'b-modos',
