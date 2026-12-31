@@ -15,7 +15,7 @@ import { AfinadorTab } from './components/AfinadorTab'
 import { ArpejosTab } from './components/ArpejosTab'
 import { ChordTonesTab } from './components/ChordTonesTab'
 import { HowTo } from './components/HowTo'
-import { noteMidi, midiToName, playFeedback } from './audio'
+import { noteMidi, midiToName } from './audio'
 import { carregarProgresso, toggleItem, marcarFeito, type DayProgress } from './storage'
 
 type Tab =
@@ -36,43 +36,77 @@ type Tab =
   | 'worship'
   | 'chordtones'
 
+type Grupo = 'aprender' | 'praticar' | 'tocar'
+
 const NOTAS = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B']
 
-const GRUPOS: { nome: string; itens: { id: Tab; label: string }[] }[] = [
-  {
-    nome: 'Aprender',
-    itens: [
-      { id: 'mapa', label: 'Mapa' },
-      { id: 'oitavas', label: 'Oitavas' },
-      { id: 'caged', label: 'CAGED' },
-    ],
-  },
-  {
-    nome: 'Praticar',
-    itens: [
-      { id: 'caca', label: 'Caça-notas' },
-      { id: 'penta', label: 'Penta' },
-      { id: 'bend', label: 'Bend' },
-      { id: 'legato', label: 'Legato' },
-      { id: 'metro', label: 'Metrônomo' },
-      { id: 'afinador', label: 'Afinador' },
-    ],
-  },
-  {
-    nome: 'Tocar',
-    itens: [
-      { id: 'campo', label: 'Campo' },
-      { id: 'arpejos', label: 'Arpejos' },
-      { id: 'chordtones', label: 'Chord Tones' },
-      { id: 'modos', label: 'Modos' },
-      { id: 'backing', label: 'Backing' },
-      { id: 'worship', label: 'Worship' },
-    ],
-  },
+const GRUPOS: Record<Grupo, { id: Tab; label: string }[]> = {
+  aprender: [
+    { id: 'mapa', label: 'Mapa' },
+    { id: 'oitavas', label: 'Oitavas' },
+    { id: 'caged', label: 'CAGED' },
+  ],
+  praticar: [
+    { id: 'caca', label: 'Caça-notas' },
+    { id: 'penta', label: 'Penta' },
+    { id: 'bend', label: 'Bend' },
+    { id: 'legato', label: 'Legato' },
+    { id: 'metro', label: 'Metrônomo' },
+    { id: 'afinador', label: 'Afinador' },
+  ],
+  tocar: [
+    { id: 'campo', label: 'Campo' },
+    { id: 'arpejos', label: 'Arpejos' },
+    { id: 'chordtones', label: 'Chord Tones' },
+    { id: 'modos', label: 'Modos' },
+    { id: 'backing', label: 'Backing' },
+    { id: 'worship', label: 'Worship' },
+  ],
+}
+
+function grupoDaTab(tab: Tab): Grupo | null {
+  if (tab === 'home') return null
+  for (const g of Object.keys(GRUPOS) as Grupo[]) {
+    if (GRUPOS[g].some(i => i.id === tab)) return g
+  }
+  return null
+}
+
+const ULTIMA_ABA_KEY = 'gw-ultima-aba'
+const TABS_VALIDAS: Tab[] = [
+  'home','mapa','caca','oitavas','caged','penta','bend','legato','metro',
+  'afinador','campo','arpejos','modos','backing','worship','chordtones',
 ]
 
+function carregarUltimaAba(): Tab {
+  try {
+    const raw = localStorage.getItem(ULTIMA_ABA_KEY)
+    if (raw && (TABS_VALIDAS as string[]).includes(raw)) return raw as Tab
+  } catch {}
+  return 'home'
+}
+
+function salvarUltimaAba(tab: Tab) {
+  try { localStorage.setItem(ULTIMA_ABA_KEY, tab) } catch {}
+}
+
 export default function App() {
-  const [tab, setTab] = useState<Tab>('home')
+  const [tab, setTab] = useState<Tab>(() => carregarUltimaAba())
+
+  useEffect(() => {
+    salvarUltimaAba(tab)
+  }, [tab])
+
+  const grupoAtivo = grupoDaTab(tab)
+
+  function irParaHome() {
+    setTab('home')
+  }
+
+  function abrirGrupo(g: Grupo) {
+    const primeiro = GRUPOS[g][0].id
+    setTab(primeiro)
+  }
 
   return (
     <div className="app-wrap">
@@ -89,42 +123,18 @@ export default function App() {
           <span style={{ fontSize: 22 }}>🎸</span>
           <h1 style={{ fontSize: 18, fontWeight: 700 }}>Guitars WS</h1>
         </div>
-        <button
-          className={tab === 'home' ? '' : 'secondary'}
-          style={{ padding: '8px 14px', fontSize: 12 }}
-          onClick={() => setTab('home')}
-        >
-          Hoje
-        </button>
       </div>
 
-      {tab !== 'home' && (
-        <div style={{ marginBottom: 18 }}>
-          {GRUPOS.map(g => (
-            <div key={g.nome} style={{ marginBottom: 10 }}>
-              <div
-                style={{
-                  fontSize: 10,
-                  color: '#64748b',
-                  letterSpacing: 1,
-                  marginBottom: 6,
-                }}
-              >
-                {g.nome.toUpperCase()}
-              </div>
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-                {g.itens.map(it => (
-                  <button
-                    key={it.id}
-                    className={tab === it.id ? '' : 'secondary'}
-                    style={{ padding: '7px 12px', fontSize: 12 }}
-                    onClick={() => setTab(it.id)}
-                  >
-                    {it.label}
-                  </button>
-                ))}
-              </div>
-            </div>
+      {grupoAtivo && (
+        <div className="sub-nav">
+          {GRUPOS[grupoAtivo].map(it => (
+            <button
+              key={it.id}
+              className={tab === it.id ? '' : 'secondary'}
+              onClick={() => setTab(it.id)}
+            >
+              {it.label}
+            </button>
           ))}
         </div>
       )}
@@ -133,213 +143,212 @@ export default function App() {
 
       {tab === 'mapa' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha uma nota no topo (ex: A).',
-              'Ela acende em vermelho no braço, em todas as casas onde existe.',
-              'Toque nas casas do braço para ouvir o som de cada nota.',
-              'Use o botão ⛶ para tela cheia do braço no tablet.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha uma nota no topo (ex: A).',
+            'Ela acende em vermelho no braço, em todas as casas onde existe.',
+            'Toque nas casas do braço para ouvir o som de cada nota.',
+            'Use o botão ⛶ no canto do braço para o Modo Palco (tela cheia).',
+          ]} />
           <MapaTab />
         </>
       )}
 
       {tab === 'caca' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha a nota que quer treinar.',
-              'Clique em Iniciar (30 segundos).',
-              'Toque no braço do app as casas onde existe a nota escolhida.',
-              'Cada acerto acende verde, toca um bipe e soma ponto. Meta: 7 acertos.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha a nota que quer treinar.',
+            'Clique em Iniciar (30 segundos).',
+            'Toque no braço do app as casas onde existe a nota escolhida.',
+            'Cada acerto acende verde, toca um bipe e soma ponto. Meta: 7 acertos.',
+          ]} />
           <CacaTab />
         </>
       )}
 
       {tab === 'oitavas' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha uma nota.',
-              'As posições vermelhas são a nota base.',
-              'As verdes são as oitavas: 2 cordas acima, 2 casas à frente.',
-              'Memorize esse padrão: ele serve para achar qualquer nota em qualquer região.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha uma nota.',
+            'As posições vermelhas são a nota base.',
+            'As verdes são as oitavas: 2 cordas acima, 2 casas à frente.',
+            'Memorize esse padrão: ele serve para achar qualquer nota em qualquer região.',
+          ]} />
           <OctavesTab />
         </>
       )}
 
       {tab === 'caged' && (
         <>
-          <HowTo
-            passos={[
-              'No modo Estudo, clique em C, A, G, E, D para ver cada forma do CAGED.',
-              'A bolinha vermelha é a fundamental do acorde.',
-              'No modo Quiz, veja o desenho e responda qual letra é antes de revelar.',
-              'Acerte 8 de 10 para considerar decorado.',
-            ]}
-          />
+          <HowTo passos={[
+            'No modo Estudo, clique em C, A, G, E, D para ver cada forma do CAGED.',
+            'A bolinha vermelha é a fundamental do acorde.',
+            'No modo Quiz, veja o desenho e responda qual letra é antes de revelar.',
+            'Acerte 8 de 10 para considerar decorado.',
+          ]} />
           <CagedTab />
         </>
       )}
 
       {tab === 'penta' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha a tonalidade (ex: Lá menor).',
-              'Estude a Caixa 1 primeiro. A tônica aparece em vermelho.',
-              'Depois alterne para Caixa 2 e treine a Conexão 1 → 2.',
-              'Toque as notas em sequência no braço do app para ouvir e fixar.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha a tonalidade (ex: Lá menor).',
+            'Estude a Caixa 1 primeiro. A tônica aparece em vermelho.',
+            'Depois alterne para Caixa 2 e treine a Conexão 1 → 2.',
+            'Toque as notas em sequência no braço do app para ouvir e fixar.',
+          ]} />
           <PentaTab />
         </>
       )}
 
       {tab === 'bend' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha Semitom (1 casa) ou Tom (2 casas).',
-              'Clique em Ouvir: o app toca a nota base, depois a nota alvo.',
-              'Use a pedaleira para tocar o bend e comparar a afinação.',
-              'Use 3 dedos para empurrar a corda; o polegar apoia no braço.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha Semitom (1 casa) ou Tom (2 casas).',
+            'Clique em Ouvir: o app toca a nota base, depois a nota alvo.',
+            'Use a pedaleira para tocar o bend e comparar a afinação.',
+            'Use 3 dedos para empurrar a corda; o polegar apoia no braço.',
+          ]} />
           <BendTab />
         </>
       )}
 
       {tab === 'legato' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha o padrão (hammer-on, pull-off ou slide).',
-              'Clique em Ouvir padrão e preste atenção no ataque das notas.',
-              'Reproduza na guitarra sem palhetar as notas ligadas.',
-              'Mantenha o ritmo constante com o metrônomo.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha o padrão (hammer-on, pull-off ou slide).',
+            'Clique em Ouvir padrão e preste atenção no ataque das notas.',
+            'Reproduza na guitarra sem palhetar as notas ligadas.',
+            'Mantenha o ritmo constante com o metrônomo.',
+          ]} />
           <LegatoTab />
         </>
       )}
 
       {tab === 'metro' && (
         <>
-          <HowTo
-            passos={[
-              'Ajuste o BPM.',
-              'Clique em Iniciar.',
-              'O 1º tempo de cada compasso tem acento visual e sonoro.',
-              'Use com qualquer exercício do app.',
-            ]}
-          />
+          <HowTo passos={[
+            'Ajuste o BPM.',
+            'Clique em Iniciar.',
+            'O 1º tempo de cada compasso tem acento visual e sonoro.',
+            'Use com qualquer exercício do app.',
+          ]} />
           <MetronomoTab />
         </>
       )}
 
       {tab === 'afinador' && (
         <>
-          <HowTo
-            passos={[
-              'Permita o acesso ao microfone quando o navegador pedir.',
-              'Toque uma corda solta e veja a nota e o desvio em cents.',
-              'Verde = afinado (até 5 cents). Laranja = quase. Vermelho = longe.',
-              'Use também para validar bends: o alvo é chegar em 0 cents na nota alvo.',
-            ]}
-          />
+          <HowTo passos={[
+            'Permita o acesso ao microfone quando o navegador pedir.',
+            'Toque uma corda solta e veja a nota e o desvio em cents.',
+            'Verde = afinado (até 5 cents). Laranja = quase. Vermelho = longe.',
+            'Use também para validar bends: o alvo é chegar em 0 cents na nota alvo.',
+          ]} />
           <AfinadorTab />
         </>
       )}
 
       {tab === 'campo' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha um acorde do campo harmônico de Lá menor.',
-              'As posições no braço são as notas do acorde (fundamental, terça, quinta).',
-              'A fundamental é vermelha; terça e quinta em azul.',
-              'Toque essas notas no tempo do acorde enquanto ouve o backing.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha um acorde do campo harmônico de Lá menor.',
+            'As posições no braço são as notas do acorde (fundamental, terça, quinta).',
+            'A fundamental é vermelha; terça e quinta em azul.',
+            'Toque essas notas no tempo do acorde enquanto ouve o backing.',
+          ]} />
           <CampoTab />
         </>
       )}
 
       {tab === 'arpejos' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha um acorde de worship (Am, F, C, G, Dm, Em).',
-              'Vermelho = fundamental, azul = terça, verde = quinta.',
-              'Toque o arpejo em ordem: fund → 3ª → 5ª, em várias regiões.',
-              'Decore onde estão essas três notas em qualquer casa do braço.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha um acorde de worship (Am, F, C, G, Dm, Em).',
+            'Vermelho = fundamental, azul = terça, verde = quinta.',
+            'Toque o arpejo em ordem: fund → 3ª → 5ª, em várias regiões.',
+            'Decore onde estão essas três notas em qualquer casa do braço.',
+          ]} />
           <ArpejosTab />
         </>
       )}
 
       {tab === 'chordtones' && (
         <>
-          <HowTo
-            passos={[
-              'Clique em Iniciar. O app sorteia um acorde e uma nota-alvo.',
-              'Toque no braço a nota pedida (fundamental, terça ou quinta).',
-              'Acerto soma ponto e sorteia um novo alvo (com bipe).',
-              'Meta: 10 acertos em 30 segundos.',
-            ]}
-          />
+          <HowTo passos={[
+            'Clique em Iniciar. O app sorteia um acorde e uma nota-alvo.',
+            'Toque no braço a nota pedida (fundamental, terça ou quinta).',
+            'Acerto soma ponto e sorteia um novo alvo (com bipe).',
+            'Meta: 10 acertos em 30 segundos.',
+          ]} />
           <ChordTonesTab />
         </>
       )}
 
       {tab === 'modos' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha Eólio (menor natural) ou Jônio (maior).',
-              'Vermelho é a tônica; laranja são os semitons (tensão/resolução).',
-              'Toque as notas no braço e escute onde estão as "tensões".',
-              'Use as notas de semitom para criar movimento melódico.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha Eólio (menor natural) ou Jônio (maior).',
+            'Vermelho é a tônica; laranja são os semitons (tensão/resolução).',
+            'Toque as notas no braço e escute onde estão as "tensões".',
+            'Use as notas de semitom para criar movimento melódico.',
+          ]} />
           <ModosTab />
         </>
       )}
 
       {tab === 'backing' && (
         <>
-          <HowTo
-            passos={[
-              'Clique em Tocar e ajuste o BPM.',
-              'O loop é Am → Dm → G → C.',
-              'Improvise usando a Caixa 1 ou 2 da pentatônica de Am.',
-              'Foque em notas do acorde atual (Campo/Arpejos) no momento em que ele muda.',
-            ]}
-          />
+          <HowTo passos={[
+            'Clique em Tocar e ajuste o BPM.',
+            'O loop é Am → Dm → G → C.',
+            'Improvise usando a Caixa 1 ou 2 da pentatônica de Am.',
+            'Foque em notas do acorde atual (Campo/Arpejos) no momento em que ele muda.',
+          ]} />
           <BackingTrackTab />
         </>
       )}
 
       {tab === 'worship' && (
         <>
-          <HowTo
-            passos={[
-              'Escolha uma progressão de worship.',
-              'Clique em Tocar. O acorde atual aparece em destaque no braço.',
-              'Toque as notas do acorde (fundamental, terça e quinta) no tempo.',
-              'Improvise usando a pentatônica da tonalidade.',
-            ]}
-          />
+          <HowTo passos={[
+            'Escolha uma progressão de worship.',
+            'Clique em Tocar. O acorde atual aparece em destaque no braço.',
+            'Toque as notas do acorde (fundamental, terça e quinta) no tempo.',
+            'Improvisar usando a pentatônica da tonalidade.',
+          ]} />
           <WorshipTrackTab />
         </>
       )}
+
+      {/* Barra fixa no rodapé */}
+      <nav className="bottom-nav">
+        <button className={tab === 'home' ? 'ativo' : ''} onClick={irParaHome}>
+          <span className="icon">🏠</span>
+          Hoje
+        </button>
+        <button
+          className={grupoAtivo === 'aprender' ? 'ativo' : ''}
+          onClick={() => abrirGrupo('aprender')}
+        >
+          <span className="icon">📚</span>
+          Aprender
+        </button>
+        <button
+          className={grupoAtivo === 'praticar' ? 'ativo' : ''}
+          onClick={() => abrirGrupo('praticar')}
+        >
+          <span className="icon">🏋️</span>
+          Praticar
+        </button>
+        <button
+          className={grupoAtivo === 'tocar' ? 'ativo' : ''}
+          onClick={() => abrirGrupo('tocar')}
+        >
+          <span className="icon">🎶</span>
+          Tocar
+        </button>
+      </nav>
     </div>
   )
 }
@@ -355,48 +364,12 @@ interface BlocoPratica {
 }
 
 const BLOCOS: BlocoPratica[] = [
-  {
-    id: 'a-mapa',
-    titulo: 'Mapa do braço',
-    descricao: 'Escolha uma nota e toque as posições no braço.',
-    segundos: 180,
-    tab: 'mapa',
-  },
-  {
-    id: 'a-oit',
-    titulo: 'Oitavas',
-    descricao: 'Memorize o padrão 2 cordas + 2 casas.',
-    segundos: 180,
-    tab: 'oitavas',
-  },
-  {
-    id: 'a-caged',
-    titulo: 'CAGED (estudo + quiz)',
-    descricao: 'Veja cada forma e faça o quiz.',
-    segundos: 240,
-    tab: 'caged',
-  },
-  {
-    id: 'b-penta',
-    titulo: 'Pentatônica Caixa 1',
-    descricao: 'Toque as notas em sequência em Lá menor.',
-    segundos: 240,
-    tab: 'penta',
-  },
-  {
-    id: 'b-chordtones',
-    titulo: 'Chord Tones',
-    descricao: 'Toque a nota-alvo pedida dentro do tempo.',
-    segundos: 180,
-    tab: 'chordtones',
-  },
-  {
-    id: 'b-backing',
-    titulo: 'Improviso no Backing Am',
-    descricao: 'Toque junto do loop usando a Caixa 1 e 2.',
-    segundos: 300,
-    tab: 'backing',
-  },
+  { id: 'a-mapa', titulo: 'Mapa do braço', descricao: 'Escolha uma nota e toque as posições no braço.', segundos: 180, tab: 'mapa' },
+  { id: 'a-oit', titulo: 'Oitavas', descricao: 'Memorize o padrão 2 cordas + 2 casas.', segundos: 180, tab: 'oitavas' },
+  { id: 'a-caged', titulo: 'CAGED (estudo + quiz)', descricao: 'Veja cada forma e faça o quiz.', segundos: 240, tab: 'caged' },
+  { id: 'b-penta', titulo: 'Pentatônica Caixa 1', descricao: 'Toque as notas em sequência em Lá menor.', segundos: 240, tab: 'penta' },
+  { id: 'b-chordtones', titulo: 'Chord Tones', descricao: 'Toque a nota-alvo pedida dentro do tempo.', segundos: 180, tab: 'chordtones' },
+  { id: 'b-backing', titulo: 'Improviso no Backing Am', descricao: 'Toque junto do loop usando a Caixa 1 e 2.', segundos: 300, tab: 'backing' },
 ]
 
 const PG_KEY = 'gw-pratica-atual'
@@ -407,17 +380,11 @@ function carregarBlocoAtual(): number {
     if (!raw) return 0
     const n = Number(raw)
     return Number.isFinite(n) && n >= 0 && n < BLOCOS.length ? n : 0
-  } catch {
-    return 0
-  }
+  } catch { return 0 }
 }
 
 function salvarBlocoAtual(i: number) {
-  try {
-    localStorage.setItem(PG_KEY, String(i))
-  } catch {
-    // ignora
-  }
+  try { localStorage.setItem(PG_KEY, String(i)) } catch {}
 }
 
 function PraticaGuiada({
@@ -441,16 +408,11 @@ function PraticaGuiada({
     if (!rodando) return
     timerRef.current = window.setInterval(() => {
       setRestante(r => {
-        if (r <= 1) {
-          setRodando(false)
-          return 0
-        }
+        if (r <= 1) { setRodando(false); return 0 }
         return r - 1
       })
     }, 1000)
-    return () => {
-      if (timerRef.current) clearInterval(timerRef.current)
-    }
+    return () => { if (timerRef.current) clearInterval(timerRef.current) }
   }, [rodando])
 
   function iniciar() {
@@ -508,19 +470,10 @@ function PraticaGuiada({
         PRÁTICA GUIADA · BLOCO {idx + 1} DE {BLOCOS.length}
       </div>
       <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 4 }}>{bloco.titulo}</div>
-      <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 16 }}>
-        {bloco.descricao}
-      </div>
+      <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 16 }}>{bloco.descricao}</div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
-        <div
-          style={{
-            fontSize: 42,
-            fontWeight: 700,
-            fontVariantNumeric: 'tabular-nums',
-            letterSpacing: 1,
-          }}
-        >
+        <div style={{ fontSize: 42, fontWeight: 700, fontVariantNumeric: 'tabular-nums', letterSpacing: 1 }}>
           {String(minutos).padStart(2, '0')}:{String(segundos).padStart(2, '0')}
         </div>
         <button onClick={rodando ? () => setRodando(false) : iniciar}>
@@ -536,9 +489,7 @@ function PraticaGuiada({
           Concluir bloco
         </button>
         {idx < BLOCOS.length - 1 && (
-          <button className="secondary" onClick={pular}>
-            Pular
-          </button>
+          <button className="secondary" onClick={pular}>Pular</button>
         )}
       </div>
 
@@ -556,90 +507,25 @@ function PraticaGuiada({
 function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
   const [progresso, setProgresso] = useState<DayProgress>(() => carregarProgresso())
 
-  function toggle(id: string) {
-    setProgresso(toggleItem(id))
-  }
-
-  function concluirBloco(id: string) {
-    setProgresso(marcarFeito(id))
-  }
+  function toggle(id: string) { setProgresso(toggleItem(id)) }
+  function concluirBloco(id: string) { setProgresso(marcarFeito(id)) }
 
   const itensA: { id: string; label: string; tab: Tab; como: string }[] = [
-    {
-      id: 'a-caca',
-      label: 'Caça-notas: decorar 5ª e 6ª cordas',
-      tab: 'caca',
-      como: 'Encontre a nota sorteada em 30s.',
-    },
-    {
-      id: 'a-mapa',
-      label: 'Mapa: ouvir e fixar as notas',
-      tab: 'mapa',
-      como: 'Escolha uma nota e ouça as posições no braço.',
-    },
-    {
-      id: 'a-oit',
-      label: 'Oitavas: padrão 2 cordas + 2 casas',
-      tab: 'oitavas',
-      como: 'Memorize o padrão olhando os pares.',
-    },
-    {
-      id: 'a-caged',
-      label: 'CAGED: estudo + quiz das 5 formas',
-      tab: 'caged',
-      como: 'Veja cada forma, depois faça o quiz.',
-    },
-    {
-      id: 'a-bend',
-      label: 'Bend: tom e semitom com afinação',
-      tab: 'bend',
-      como: 'Ouça a nota alvo e treine o bend.',
-    },
-    {
-      id: 'a-legato',
-      label: 'Legato: hammer-on e pull-off',
-      tab: 'legato',
-      como: 'Reproduza os padrões sem palhetar.',
-    },
+    { id: 'a-caca', label: 'Caça-notas: decorar 5ª e 6ª cordas', tab: 'caca', como: 'Encontre a nota sorteada em 30s.' },
+    { id: 'a-mapa', label: 'Mapa: ouvir e fixar as notas', tab: 'mapa', como: 'Escolha uma nota e ouça as posições no braço.' },
+    { id: 'a-oit', label: 'Oitavas: padrão 2 cordas + 2 casas', tab: 'oitavas', como: 'Memorize o padrão olhando os pares.' },
+    { id: 'a-caged', label: 'CAGED: estudo + quiz das 5 formas', tab: 'caged', como: 'Veja cada forma, depois faça o quiz.' },
+    { id: 'a-bend', label: 'Bend: tom e semitom com afinação', tab: 'bend', como: 'Ouça a nota alvo e treine o bend.' },
+    { id: 'a-legato', label: 'Legato: hammer-on e pull-off', tab: 'legato', como: 'Reproduza os padrões sem palhetar.' },
   ]
 
   const itensB: { id: string; label: string; tab: Tab; como: string }[] = [
-    {
-      id: 'b-penta',
-      label: 'Pentatônica: Caixa 1 e 2 em Lá menor',
-      tab: 'penta',
-      como: 'Toque as notas em sequência.',
-    },
-    {
-      id: 'b-campo',
-      label: 'Campo harmônico: notas do acorde',
-      tab: 'campo',
-      como: 'Toque fundamental, terça e quinta.',
-    },
-    {
-      id: 'b-chordtones',
-      label: 'Chord Tones: improviso guiado',
-      tab: 'chordtones',
-      como: 'Toque a nota-alvo pedida em 30s.',
-    },
-    {
-      id: 'b-modos',
-      label: 'Modos: Eólio e Jônio com semitons',
-      tab: 'modos',
-      como: 'Ouça as notas de tensão.',
-    },
-    {
-      id: 'b-backing',
-      label: 'Backing Am: improvisar 2 caixas',
-      tab: 'backing',
-      como: 'Toque junto do backing.',
-    },
-    {
-      id: 'b-worship',
-      label: 'Worship Am–F–C–G: aplicar no groove',
-      tab: 'worship',
-      como: 'Acompanhe o acorde atual.',
-    },
+    { id: 'b-penta', label: 'Pentatônica: Caixa 1 e 2 em Lá menor', tab: 'penta', como: 'Toque as notas em sequência.' },
+    { id: 'b-campo', label: 'Campo harmônico: notas do acorde', tab: 'campo', como: 'Toque fundamental, terça e quinta.' },
+    { id: 'b-chordtones', label: 'Chord Tones: improviso guiado', tab: 'chordtones', como: 'Toque a nota-alvo pedida em 30s.' },
+    { id: 'b-modos', label: 'Modos: Eólio e Jônio com semitons', tab: 'modos', como: 'Ouça as notas de tensão.' },
+    { id: 'b-backing', label: 'Backing Am: improvisar 2 caixas', tab: 'backing', como: 'Toque junto do backing.' },
+    { id: 'b-worship', label: 'Worship Am–F–C–G: aplicar no groove', tab: 'worship', como: 'Acompanhe o acorde atual.' },
   ]
 
   const feitosA = itensA.filter(i => progresso.feitos[i.id]).length
@@ -655,18 +541,8 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
     <div>
       <PraticaGuiada onAbrirTab={onNavigate} onConcluirBloco={concluirBloco} />
 
-      <div
-        style={{
-          background: '#16213e',
-          borderRadius: 16,
-          padding: 18,
-          marginBottom: 20,
-          border: '1px solid #1f2a4a',
-        }}
-      >
-        <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 6, letterSpacing: 0.5 }}>
-          HOJE
-        </div>
+      <div style={{ background: '#16213e', borderRadius: 16, padding: 18, marginBottom: 20, border: '1px solid #1f2a4a' }}>
+        <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 6, letterSpacing: 0.5 }}>HOJE</div>
         <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 10 }}>
           {feitos === total ? '🎉 Rotina do dia concluída!' : 'Sua próxima missão'}
         </div>
@@ -674,9 +550,7 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
         {proximo ? (
           <>
             <div style={{ fontSize: 15, marginBottom: 4 }}>{proximo.label}</div>
-            <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 14 }}>
-              {proximo.como}
-            </div>
+            <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 14 }}>{proximo.como}</div>
             <button onClick={() => onNavigate(proximo.tab)}>Começar</button>
           </>
         ) : (
@@ -685,95 +559,45 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
           </div>
         )}
 
-        <div
-          style={{
-            marginTop: 16,
-            height: 6,
-            background: '#0f172a',
-            borderRadius: 3,
-            overflow: 'hidden',
-          }}
-        >
-          <div
-            style={{
-              width: `${percentual}%`,
-              height: '100%',
-              background: '#e94560',
-              transition: 'width 0.4s ease',
-            }}
-          />
+        <div style={{ marginTop: 16, height: 6, background: '#0f172a', borderRadius: 3, overflow: 'hidden' }}>
+          <div style={{ width: `${percentual}%`, height: '100%', background: '#e94560', transition: 'width 0.4s ease' }} />
         </div>
 
         <div style={{ marginTop: 8, fontSize: 12, color: '#94a3b8' }}>
-          {feitos}/{total} itens feitos hoje · Sessão A {feitosA}/{itensA.length} · Sessão B{' '}
-          {feitosB}/{itensB.length}
+          {feitos}/{total} itens feitos hoje · Sessão A {feitosA}/{itensA.length} · Sessão B {feitosB}/{itensB.length}
         </div>
       </div>
 
       <div className="secao-a-b">
         <div>
-          <h2 style={{ fontSize: 15, marginBottom: 8, color: '#e94560' }}>
-            Sessão A — Técnica
-          </h2>
+          <h2 style={{ fontSize: 15, marginBottom: 8, color: '#e94560' }}>Sessão A — Técnica</h2>
           <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 14 }}>
             {itensA.map(it => (
               <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <input
-                  type="checkbox"
-                  checked={!!progresso.feitos[it.id]}
-                  onChange={() => toggle(it.id)}
-                  style={{ width: 20, height: 20 }}
-                />
-                <span
-                  style={{
-                    textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
-                    color: progresso.feitos[it.id] ? '#64748b' : undefined,
-                    flex: 1,
-                  }}
-                >
-                  {it.label}
-                </span>
-                <button
-                  className="secondary"
-                  style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
-                  onClick={() => onNavigate(it.tab)}
-                >
-                  abrir
-                </button>
+                <input type="checkbox" checked={!!progresso.feitos[it.id]} onChange={() => toggle(it.id)} style={{ width: 20, height: 20 }} />
+                <span style={{
+                  textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
+                  color: progresso.feitos[it.id] ? '#64748b' : undefined,
+                  flex: 1,
+                }}>{it.label}</span>
+                <button className="secondary" style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }} onClick={() => onNavigate(it.tab)}>abrir</button>
               </li>
             ))}
           </ul>
         </div>
 
         <div>
-          <h2 style={{ fontSize: 15, marginBottom: 8, color: '#e94560' }}>
-            Sessão B — Aplicação
-          </h2>
+          <h2 style={{ fontSize: 15, marginBottom: 8, color: '#e94560' }}>Sessão B — Aplicação</h2>
           <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 14 }}>
             {itensB.map(it => (
               <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                <input
-                  type="checkbox"
-                  checked={!!progresso.feitos[it.id]}
-                  onChange={() => toggle(it.id)}
-                  style={{ width: 20, height: 20 }}
-                />
-                <span
-                  style={{
-                    textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
-                    color: progresso.feitos[it.id] ? '#64748b' : undefined,
-                    flex: 1,
-                  }}
-                >
-                  {it.label}
-                </span>
-                <button
-                  className="secondary"
-                  style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
-                  onClick={() => onNavigate(it.tab)}
-                >
-                  abrir
-                </button>
+                <input type="checkbox" checked={!!progresso.feitos[it.id]} onChange={() => toggle(it.id)} style={{ width: 20, height: 20 }} />
+                <span style={{
+                  textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
+                  color: progresso.feitos[it.id] ? '#64748b' : undefined,
+                  flex: 1,
+                }}>{it.label}</span>
+                <button className="secondary" style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }} onClick={() => onNavigate(it.tab)}>abrir</button>
               </li>
             ))}
           </ul>
@@ -788,21 +612,10 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
 function MapaTab() {
   const [nota, setNota] = useState<string>('A')
   const [ultima, setUltima] = useState<string>('')
-  const [full, setFull] = useState(false)
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        <h2 style={{ fontSize: 18 }}>Mapa do braço</h2>
-        <button
-          className="ghost"
-          style={{ fontSize: 18 }}
-          title="Tela cheia"
-          onClick={() => setFull(true)}
-        >
-          ⛶
-        </button>
-      </div>
+      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Mapa do braço</h2>
 
       <div className="notas-grid" style={{ marginBottom: 14 }}>
         {NOTAS.map(n => (
@@ -819,11 +632,7 @@ function MapaTab() {
 
       <Fretboard
         highlightNote={nota}
-        fullscreen={full}
-        onCloseFullscreen={() => setFull(false)}
-        onCellClick={(s, f) =>
-          setUltima(`${midiToName(noteMidi(s, f))} (corda ${6 - s}, casa ${f})`)
-        }
+        onCellClick={(s, f) => setUltima(`${midiToName(noteMidi(s, f))} (corda ${6 - s}, casa ${f})`)}
       />
 
       <p style={{ marginTop: 12, color: '#94a3b8', fontSize: 13 }}>
@@ -841,14 +650,10 @@ function CacaTab() {
   const [rodando, setRodando] = useState(false)
   const [acertos, setAcertos] = useState(0)
   const [casasFeitas, setCasasFeitas] = useState<string[]>([])
-  const [full, setFull] = useState(false)
 
   useEffect(() => {
     if (!rodando) return
-    if (tempo <= 0) {
-      setRodando(false)
-      return
-    }
+    if (tempo <= 0) { setRodando(false); return }
     const t = setTimeout(() => setTempo(t => t - 1), 1000)
     return () => clearTimeout(t)
   }, [rodando, tempo])
@@ -868,24 +673,13 @@ function CacaTab() {
       if (!casasFeitas.includes(key)) {
         setCasasFeitas(prev => [...prev, key])
         setAcertos(a => a + 1)
-        playFeedback('ok')
       }
     }
   }
 
   return (
     <div>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 8 }}>
-        <h2 style={{ fontSize: 18 }}>Caça-notas</h2>
-        <button
-          className="ghost"
-          style={{ fontSize: 18 }}
-          title="Tela cheia"
-          onClick={() => setFull(true)}
-        >
-          ⛶
-        </button>
-      </div>
+      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Caça-notas</h2>
 
       <div className="notas-grid" style={{ marginBottom: 14 }}>
         {NOTAS.map(n => (
@@ -893,9 +687,7 @@ function CacaTab() {
             key={n}
             className={nota === n ? '' : 'secondary'}
             style={{ padding: '8px 12px', fontSize: 13 }}
-            onClick={() => {
-              if (!rodando) setNota(n)
-            }}
+            onClick={() => { if (!rodando) setNota(n) }}
             disabled={rodando}
           >
             {n}
@@ -915,8 +707,6 @@ function CacaTab() {
 
       <Fretboard
         highlightNote={null}
-        fullscreen={full}
-        onCloseFullscreen={() => setFull(false)}
         highlights={casasFeitas.map(key => {
           const [s, f] = key.split('-').map(Number)
           return { stringIndex: s, fret: f, color: '#22c55e', label: nota }
