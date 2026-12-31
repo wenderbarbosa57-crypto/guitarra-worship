@@ -11,6 +11,7 @@ import { CampoTab } from './components/CampoTab'
 import { ModosTab } from './components/ModosTab'
 import { WorshipTrackTab } from './components/WorshipTrackTab'
 import { MetronomoTab } from './components/MetronomoTab'
+import { AfinadorTab } from './components/AfinadorTab'
 import { HowTo } from './components/HowTo'
 import { noteMidi, midiToName } from './audio'
 import { carregarProgresso, toggleItem, type DayProgress } from './storage'
@@ -25,6 +26,7 @@ type Tab =
   | 'bend'
   | 'legato'
   | 'metro'
+  | 'afinador'
   | 'campo'
   | 'modos'
   | 'backing'
@@ -49,6 +51,7 @@ const GRUPOS: { nome: string; itens: { id: Tab; label: string }[] }[] = [
       { id: 'bend', label: 'Bend' },
       { id: 'legato', label: 'Legato' },
       { id: 'metro', label: 'Metrônomo' },
+      { id: 'afinador', label: 'Afinador' },
     ],
   },
   {
@@ -216,6 +219,20 @@ export default function App() {
         </>
       )}
 
+      {tab === 'afinador' && (
+        <>
+          <HowTo
+            passos={[
+              'Permita o acesso ao microfone quando o navegador pedir.',
+              'Toque uma corda solta e veja a nota e o desvio em cents.',
+              'Verde = afinado (até 5 cents). Laranja = quase. Vermelho = longe.',
+              'Use também para validar bends: o alvo é chegar em 0 cents na nota alvo.',
+            ]}
+          />
+          <AfinadorTab />
+        </>
+      )}
+
       {tab === 'campo' && (
         <>
           <HowTo
@@ -323,6 +340,27 @@ const BLOCOS: BlocoPratica[] = [
   },
 ]
 
+const PG_KEY = 'gw-pratica-atual'
+
+function carregarBlocoAtual(): number {
+  try {
+    const raw = localStorage.getItem(PG_KEY)
+    if (!raw) return 0
+    const n = Number(raw)
+    return Number.isFinite(n) && n >= 0 && n < BLOCOS.length ? n : 0
+  } catch {
+    return 0
+  }
+}
+
+function salvarBlocoAtual(i: number) {
+  try {
+    localStorage.setItem(PG_KEY, String(i))
+  } catch {
+    // ignora
+  }
+}
+
 function PraticaGuiada({
   onAbrirTab,
   onConcluirBloco,
@@ -330,8 +368,8 @@ function PraticaGuiada({
   onAbrirTab: (tab: Tab) => void
   onConcluirBloco: (id: string) => void
 }) {
-  const [idx, setIdx] = useState(0)
-  const [restante, setRestante] = useState(BLOCOS[0].segundos)
+  const [idx, setIdx] = useState<number>(() => carregarBlocoAtual())
+  const [restante, setRestante] = useState<number>(BLOCOS[carregarBlocoAtual()].segundos)
   const [rodando, setRodando] = useState(false)
   const [concluidos, setConcluidos] = useState<Record<string, boolean>>({})
   const timerRef = useRef<number | null>(null)
@@ -367,8 +405,10 @@ function PraticaGuiada({
       setIdx(proximo)
       setRestante(BLOCOS[proximo].segundos)
       setRodando(false)
+      salvarBlocoAtual(proximo)
     } else {
       setRodando(false)
+      salvarBlocoAtual(0)
     }
   }
 
@@ -378,6 +418,7 @@ function PraticaGuiada({
       setIdx(proximo)
       setRestante(BLOCOS[proximo].segundos)
       setRodando(false)
+      salvarBlocoAtual(proximo)
     }
   }
 
@@ -594,145 +635,4 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
             <span
               style={{
                 textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
-                color: progresso.feitos[it.id] ? '#64748b' : undefined,
-                flex: 1,
-              }}
-            >
-              {it.label}
-            </span>
-            <button
-              className="secondary"
-              style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
-              onClick={() => onNavigate(it.tab)}
-            >
-              abrir
-            </button>
-          </li>
-        ))}
-      </ul>
-    </div>
-  )
-}
-
-/* ============================ MAPA ============================ */
-
-function MapaTab() {
-  const [nota, setNota] = useState<string>('A')
-  const [ultima, setUltima] = useState<string>('')
-
-  return (
-    <div>
-      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Mapa do braço</h2>
-
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-        {NOTAS.map(n => (
-          <button
-            key={n}
-            className={nota === n ? '' : 'secondary'}
-            style={{ padding: '8px 12px', fontSize: 13 }}
-            onClick={() => setNota(n)}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-
-      <Fretboard
-        highlightNote={nota}
-        onCellClick={(s, f) =>
-          setUltima(`${midiToName(noteMidi(s, f))} (corda ${6 - s}, casa ${f})`)
-        }
-      />
-
-      <p style={{ marginTop: 12, color: '#94a3b8', fontSize: 13 }}>
-        Última nota tocada: <strong style={{ color: '#e94560' }}>{ultima || '—'}</strong>
-      </p>
-    </div>
-  )
-}
-
-/* ============================ CAÇA-NOTAS ============================ */
-
-function CacaTab() {
-  const [nota, setNota] = useState('A')
-  const [tempo, setTempo] = useState(30)
-  const [rodando, setRodando] = useState(false)
-  const [acertos, setAcertos] = useState(0)
-  const [casasFeitas, setCasasFeitas] = useState<string[]>([])
-
-  useEffect(() => {
-    if (!rodando) return
-    if (tempo <= 0) {
-      setRodando(false)
-      return
-    }
-    const t = setTimeout(() => setTempo(t => t - 1), 1000)
-    return () => clearTimeout(t)
-  }, [rodando, tempo])
-
-  function iniciar() {
-    setAcertos(0)
-    setCasasFeitas([])
-    setTempo(30)
-    setRodando(true)
-  }
-
-  function aoClicar(sIdx: number, fret: number) {
-    if (!rodando) return
-    const name = midiToName(noteMidi(sIdx, fret))
-    if (name === nota) {
-      const key = `${sIdx}-${fret}`
-      if (!casasFeitas.includes(key)) {
-        setCasasFeitas(prev => [...prev, key])
-        setAcertos(a => a + 1)
-      }
-    }
-  }
-
-  return (
-    <div>
-      <h2 style={{ fontSize: 18, marginBottom: 8 }}>Caça-notas</h2>
-
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
-        {NOTAS.map(n => (
-          <button
-            key={n}
-            className={nota === n ? '' : 'secondary'}
-            style={{ padding: '8px 12px', fontSize: 13 }}
-            onClick={() => {
-              if (!rodando) setNota(n)
-            }}
-            disabled={rodando}
-          >
-            {n}
-          </button>
-        ))}
-      </div>
-
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 14 }}>
-        <div style={{ fontSize: 40, fontWeight: 700 }}>{tempo}s</div>
-        <div style={{ fontSize: 16 }}>
-          Acertos: <strong style={{ color: '#e94560' }}>{acertos}</strong>
-        </div>
-        <button onClick={iniciar} disabled={rodando}>
-          {rodando ? 'Correndo...' : 'Iniciar'}
-        </button>
-      </div>
-
-      <Fretboard
-        highlightNote={null}
-        highlights={casasFeitas.map(key => {
-          const [s, f] = key.split('-').map(Number)
-          return { stringIndex: s, fret: f, color: '#22c55e', label: nota }
-        })}
-        onCellClick={aoClicar}
-      />
-
-      {acertos >= 7 && rodando && (
-        <p style={{ color: '#22c55e', marginTop: 12, fontWeight: 600 }}>
-          🎉 Você achou todas as regiões principais de {nota}!
-        </p>
-      )}
-    </div>
-  )
-}
+                color: progresso.feitos[it.id] ? '#64748b'
