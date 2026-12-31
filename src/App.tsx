@@ -70,11 +70,22 @@ export default function App() {
 
   return (
     <div style={{ padding: 16, maxWidth: 900, margin: '0 auto' }}>
-      <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, marginBottom: 12 }}>
-        <h1 style={{ fontSize: 22 }}>🎸 Guitarra Worship</h1>
+      <div
+        style={{
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          marginBottom: 16,
+          gap: 10,
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: 22 }}>🎸</span>
+          <h1 style={{ fontSize: 18, fontWeight: 700 }}>Guitarra Worship</h1>
+        </div>
         <button
-          className="secondary"
-          style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
+          className={tab === 'home' ? '' : 'secondary'}
+          style={{ padding: '8px 14px', fontSize: 12 }}
           onClick={() => setTab('home')}
         >
           Hoje
@@ -85,7 +96,14 @@ export default function App() {
         <div style={{ marginBottom: 18 }}>
           {GRUPOS.map(g => (
             <div key={g.nome} style={{ marginBottom: 10 }}>
-              <div style={{ fontSize: 10, color: '#64748b', letterSpacing: 1, marginBottom: 4 }}>
+              <div
+                style={{
+                  fontSize: 10,
+                  color: '#64748b',
+                  letterSpacing: 1,
+                  marginBottom: 6,
+                }}
+              >
                 {g.nome.toUpperCase()}
               </div>
               <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
@@ -281,7 +299,7 @@ export default function App() {
             passos={[
               'Escolha uma progressão de worship.',
               'Clique em Tocar. O acorde atual aparece em destaque no braço.',
-              'Toque as notas do acorde (fundamental, terça, quinta) no tempo.',
+              'Toque as notas do acorde (fundamental, terça e quinta) no tempo.',
               'Improvise usando a pentatônica da tonalidade.',
             ]}
           />
@@ -368,8 +386,9 @@ function PraticaGuiada({
   onAbrirTab: (tab: Tab) => void
   onConcluirBloco: (id: string) => void
 }) {
-  const [idx, setIdx] = useState<number>(() => carregarBlocoAtual())
-  const [restante, setRestante] = useState<number>(BLOCOS[carregarBlocoAtual()].segundos)
+  const idxInicial = carregarBlocoAtual()
+  const [idx, setIdx] = useState<number>(idxInicial)
+  const [restante, setRestante] = useState<number>(BLOCOS[idxInicial].segundos)
   const [rodando, setRodando] = useState(false)
   const [concluidos, setConcluidos] = useState<Record<string, boolean>>({})
   const timerRef = useRef<number | null>(null)
@@ -429,20 +448,31 @@ function PraticaGuiada({
   return (
     <div
       style={{
-        background: '#16213e',
-        borderRadius: 14,
-        padding: 16,
+        background: 'linear-gradient(180deg, #1b2542, #16213e)',
+        borderRadius: 16,
+        padding: 18,
         marginBottom: 20,
+        border: '1px solid #24305a',
+        boxShadow: '0 6px 20px rgba(0,0,0,0.25)',
       }}
     >
-      <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 4 }}>
-        PRÁTICA GUIADA — BLOCO {idx + 1} DE {BLOCOS.length}
+      <div style={{ fontSize: 11, color: '#94a3b8', marginBottom: 6, letterSpacing: 0.5 }}>
+        PRÁTICA GUIADA · BLOCO {idx + 1} DE {BLOCOS.length}
       </div>
-      <div style={{ fontSize: 18, fontWeight: 700, marginBottom: 4 }}>{bloco.titulo}</div>
-      <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 14 }}>{bloco.descricao}</div>
+      <div style={{ fontSize: 19, fontWeight: 700, marginBottom: 4 }}>{bloco.titulo}</div>
+      <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 16 }}>
+        {bloco.descricao}
+      </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 14 }}>
-        <div style={{ fontSize: 40, fontWeight: 700, fontVariantNumeric: 'tabular-nums' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 16, marginBottom: 16 }}>
+        <div
+          style={{
+            fontSize: 42,
+            fontWeight: 700,
+            fontVariantNumeric: 'tabular-nums',
+            letterSpacing: 1,
+          }}
+        >
           {String(minutos).padStart(2, '0')}:{String(segundos).padStart(2, '0')}
         </div>
         <button onClick={rodando ? () => setRodando(false) : iniciar}>
@@ -465,7 +495,7 @@ function PraticaGuiada({
       </div>
 
       {todosConcluidos && (
-        <div style={{ marginTop: 14, color: '#22c55e', fontWeight: 600 }}>
+        <div style={{ marginTop: 16, color: '#22c55e', fontWeight: 600, fontSize: 14 }}>
           🎉 Prática do dia concluída!
         </div>
       )}
@@ -558,6 +588,7 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
   const feitosB = itensB.filter(i => progresso.feitos[i.id]).length
   const total = itensA.length + itensB.length
   const feitos = feitosA + feitosB
+  const percentual = Math.round((feitos / total) * 100)
 
   const todos = [...itensA, ...itensB]
   const proximo = todos.find(i => !progresso.feitos[i.id]) || null
@@ -566,8 +597,18 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
     <div>
       <PraticaGuiada onAbrirTab={onNavigate} onConcluirBloco={toggle} />
 
-      <div style={{ background: '#16213e', borderRadius: 14, padding: 16, marginBottom: 20 }}>
-        <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 6 }}>HOJE</div>
+      <div
+        style={{
+          background: '#16213e',
+          borderRadius: 16,
+          padding: 18,
+          marginBottom: 20,
+          border: '1px solid #1f2a4a',
+        }}
+      >
+        <div style={{ fontSize: 12, color: '#94a3b8', marginBottom: 6, letterSpacing: 0.5 }}>
+          HOJE
+        </div>
         <div style={{ fontSize: 20, fontWeight: 700, marginBottom: 10 }}>
           {feitos === total ? '🎉 Rotina do dia concluída!' : 'Sua próxima missão'}
         </div>
@@ -575,7 +616,9 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
         {proximo ? (
           <>
             <div style={{ fontSize: 15, marginBottom: 4 }}>{proximo.label}</div>
-            <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 12 }}>{proximo.como}</div>
+            <div style={{ fontSize: 13, color: '#94a3b8', marginBottom: 14 }}>
+              {proximo.como}
+            </div>
             <button onClick={() => onNavigate(proximo.tab)}>Começar</button>
           </>
         ) : (
@@ -584,21 +627,40 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
           </div>
         )}
 
-        <div style={{ marginTop: 14, fontSize: 12, color: '#94a3b8' }}>
+        <div
+          style={{
+            marginTop: 16,
+            height: 6,
+            background: '#0f172a',
+            borderRadius: 3,
+            overflow: 'hidden',
+          }}
+        >
+          <div
+            style={{
+              width: `${percentual}%`,
+              height: '100%',
+              background: '#e94560',
+              transition: 'width 0.4s ease',
+            }}
+          />
+        </div>
+
+        <div style={{ marginTop: 8, fontSize: 12, color: '#94a3b8' }}>
           {feitos}/{total} itens feitos hoje · Sessão A {feitosA}/{itensA.length} · Sessão B{' '}
           {feitosB}/{itensB.length}
         </div>
       </div>
 
-      <h2 style={{ fontSize: 16, marginBottom: 8, color: '#e94560' }}>Sessão A — Técnica</h2>
-      <ul style={{ listStyle: 'none', lineHeight: 2, fontSize: 14 }}>
+      <h2 style={{ fontSize: 15, marginBottom: 8, color: '#e94560' }}>Sessão A — Técnica</h2>
+      <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 14 }}>
         {itensA.map(it => (
           <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <input
               type="checkbox"
               checked={!!progresso.feitos[it.id]}
               onChange={() => toggle(it.id)}
-              style={{ width: 20, height: 20, accentColor: '#e94560' }}
+              style={{ width: 20, height: 20 }}
             />
             <span
               style={{
@@ -620,17 +682,17 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
         ))}
       </ul>
 
-      <h2 style={{ fontSize: 16, margin: '18px 0 8px', color: '#e94560' }}>
+      <h2 style={{ fontSize: 15, margin: '20px 0 8px', color: '#e94560' }}>
         Sessão B — Aplicação
       </h2>
-      <ul style={{ listStyle: 'none', lineHeight: 2, fontSize: 14 }}>
+      <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 14 }}>
         {itensB.map(it => (
           <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
             <input
               type="checkbox"
               checked={!!progresso.feitos[it.id]}
               onChange={() => toggle(it.id)}
-              style={{ width: 20, height: 20, accentColor: '#e94560' }}
+              style={{ width: 20, height: 20 }}
             />
             <span
               style={{
