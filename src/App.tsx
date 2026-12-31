@@ -99,13 +99,8 @@ export default function App() {
 
   const grupoAtivo = grupoDaTab(tab)
 
-  function irParaHome() {
-    setTab('home')
-  }
-
   function abrirGrupo(g: Grupo) {
-    const primeiro = GRUPOS[g][0].id
-    setTab(primeiro)
+    setTab(GRUPOS[g][0].id)
   }
 
   return (
@@ -159,7 +154,7 @@ export default function App() {
             'Escolha a nota que quer treinar.',
             'Clique em Iniciar (30 segundos).',
             'Toque no braço do app as casas onde existe a nota escolhida.',
-            'Cada acerto acende verde, toca um bipe e soma ponto. Meta: 7 acertos.',
+            'Cada acerto acende verde e soma ponto. Meta: 7 acertos.',
           ]} />
           <CacaTab />
         </>
@@ -278,7 +273,7 @@ export default function App() {
           <HowTo passos={[
             'Clique em Iniciar. O app sorteia um acorde e uma nota-alvo.',
             'Toque no braço a nota pedida (fundamental, terça ou quinta).',
-            'Acerto soma ponto e sorteia um novo alvo (com bipe).',
+            'Acerto soma ponto e sorteia um novo alvo.',
             'Meta: 10 acertos em 30 segundos.',
           ]} />
           <ChordTonesTab />
@@ -315,15 +310,14 @@ export default function App() {
             'Escolha uma progressão de worship.',
             'Clique em Tocar. O acorde atual aparece em destaque no braço.',
             'Toque as notas do acorde (fundamental, terça e quinta) no tempo.',
-            'Improvisar usando a pentatônica da tonalidade.',
+            'Improvise usando a pentatônica da tonalidade.',
           ]} />
           <WorshipTrackTab />
         </>
       )}
 
-      {/* Barra fixa no rodapé */}
       <nav className="bottom-nav">
-        <button className={tab === 'home' ? 'ativo' : ''} onClick={irParaHome}>
+        <button className={tab === 'home' ? 'ativo' : ''} onClick={() => setTab('home')}>
           <span className="icon">🏠</span>
           Hoje
         </button>
