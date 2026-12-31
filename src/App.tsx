@@ -69,7 +69,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home')
 
   return (
-    <div style={{ padding: 16, maxWidth: 900, margin: '0 auto' }}>
+    <div className="app-wrap">
       <div
         style={{
           display: 'flex',
@@ -320,7 +320,6 @@ interface BlocoPratica {
   tab: Tab
 }
 
-// IDs alinhados com os itens da Rotina (HojeTab) para sincronizar o checklist
 const BLOCOS: BlocoPratica[] = [
   {
     id: 'a-mapa',
@@ -664,67 +663,75 @@ function HojeTab({ onNavigate }: { onNavigate: (t: Tab) => void }) {
         </div>
       </div>
 
-      <h2 style={{ fontSize: 15, marginBottom: 8, color: '#e94560' }}>Sessão A — Técnica</h2>
-      <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 14 }}>
-        {itensA.map(it => (
-          <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <input
-              type="checkbox"
-              checked={!!progresso.feitos[it.id]}
-              onChange={() => toggle(it.id)}
-              style={{ width: 20, height: 20 }}
-            />
-            <span
-              style={{
-                textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
-                color: progresso.feitos[it.id] ? '#64748b' : undefined,
-                flex: 1,
-              }}
-            >
-              {it.label}
-            </span>
-            <button
-              className="secondary"
-              style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
-              onClick={() => onNavigate(it.tab)}
-            >
-              abrir
-            </button>
-          </li>
-        ))}
-      </ul>
+      <div className="secao-a-b">
+        <div>
+          <h2 style={{ fontSize: 15, marginBottom: 8, color: '#e94560' }}>
+            Sessão A — Técnica
+          </h2>
+          <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 14 }}>
+            {itensA.map(it => (
+              <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <input
+                  type="checkbox"
+                  checked={!!progresso.feitos[it.id]}
+                  onChange={() => toggle(it.id)}
+                  style={{ width: 20, height: 20 }}
+                />
+                <span
+                  style={{
+                    textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
+                    color: progresso.feitos[it.id] ? '#64748b' : undefined,
+                    flex: 1,
+                  }}
+                >
+                  {it.label}
+                </span>
+                <button
+                  className="secondary"
+                  style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
+                  onClick={() => onNavigate(it.tab)}
+                >
+                  abrir
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-      <h2 style={{ fontSize: 15, margin: '20px 0 8px', color: '#e94560' }}>
-        Sessão B — Aplicação
-      </h2>
-      <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 14 }}>
-        {itensB.map(it => (
-          <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <input
-              type="checkbox"
-              checked={!!progresso.feitos[it.id]}
-              onChange={() => toggle(it.id)}
-              style={{ width: 20, height: 20 }}
-            />
-            <span
-              style={{
-                textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
-                color: progresso.feitos[it.id] ? '#64748b' : undefined,
-                flex: 1,
-              }}
-            >
-              {it.label}
-            </span>
-            <button
-              className="secondary"
-              style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
-              onClick={() => onNavigate(it.tab)}
-            >
-              abrir
-            </button>
-          </li>
-        ))}
-      </ul>
+        <div>
+          <h2 style={{ fontSize: 15, marginBottom: 8, color: '#e94560' }}>
+            Sessão B — Aplicação
+          </h2>
+          <ul style={{ listStyle: 'none', lineHeight: 2.1, fontSize: 14 }}>
+            {itensB.map(it => (
+              <li key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <input
+                  type="checkbox"
+                  checked={!!progresso.feitos[it.id]}
+                  onChange={() => toggle(it.id)}
+                  style={{ width: 20, height: 20 }}
+                />
+                <span
+                  style={{
+                    textDecoration: progresso.feitos[it.id] ? 'line-through' : 'none',
+                    color: progresso.feitos[it.id] ? '#64748b' : undefined,
+                    flex: 1,
+                  }}
+                >
+                  {it.label}
+                </span>
+                <button
+                  className="secondary"
+                  style={{ padding: '4px 10px', fontSize: 11, borderRadius: 8 }}
+                  onClick={() => onNavigate(it.tab)}
+                >
+                  abrir
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
     </div>
   )
 }
@@ -739,7 +746,7 @@ function MapaTab() {
     <div>
       <h2 style={{ fontSize: 18, marginBottom: 8 }}>Mapa do braço</h2>
 
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+      <div className="notas-grid" style={{ marginBottom: 14 }}>
         {NOTAS.map(n => (
           <button
             key={n}
@@ -808,7 +815,7 @@ function CacaTab() {
     <div>
       <h2 style={{ fontSize: 18, marginBottom: 8 }}>Caça-notas</h2>
 
-      <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', marginBottom: 14 }}>
+      <div className="notas-grid" style={{ marginBottom: 14 }}>
         {NOTAS.map(n => (
           <button
             key={n}
